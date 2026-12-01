@@ -8,6 +8,27 @@ The examples use the lab domain j2c-lab.intern and gateway IP 172.16.200.67. Rep
 
 > **Verification note:** I recorded the GatewayClass, Gateway, and HTTPRoute outputs below during hands-on work. I have not tested every example in this article. In particular, validate the MetalLB annotation and backend Service port against your cluster before relying on those examples.
 
+## A hands-on lab for PocketInfra customers
+
+This OpenShift Gateway API lab is ready to use on [PocketInfra](https://www.pocketinfra.com). It gives customers a practical environment to build and follow an end-to-end application traffic path, from DNS resolution through a Gateway and HTTPRoute to a backend Service.
+
+### What learners practice
+
+- Create and inspect a GatewayClass and Gateway.
+- Allow application routes from a labelled namespace.
+- Attach an HTTPRoute across namespaces and direct traffic to a Service.
+- Check resource status and test application access with curl.
+- Explore optional MetalLB address-pool and HTTPS listener configurations.
+
+### Customer-facing highlights
+
+The lab emphasizes practical OpenShift networking work: learners apply Kubernetes YAML, inspect live resource status, connect platform and application resources, and troubleshoot the request path. Its architecture also demonstrates how platform teams can provide a shared Gateway while application teams manage routes in their own namespaces.
+
+**Suggested short description:**  
+*Build hands-on OpenShift Gateway API skills in a PocketInfra lab. Configure a GatewayClass, expose an application through a cross-namespace HTTPRoute, and trace traffic from DNS to the backend Service.*
+
+> The core HTTP exercise is documented with hands-on command output. The MetalLB address-pool example is marked for validation, and the HTTPS example requires a valid TLS Secret in the Gateway namespace. Confirm these optional configurations in the PocketInfra cluster profile before presenting them as included lab activities.
+
 ## Architecture design
 
 The design separates platform-managed gateway infrastructure from application-owned routing resources:
