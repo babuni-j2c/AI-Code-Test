@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
+<title id="title">OpenShift Gateway API lab architecture</title>
+<desc id="desc">Colorful isometric diagram showing a request flowing from a client through wildcard DNS, a MetalLB address, an OpenShift Gateway, an HTTPRoute, a Service, and an application Pod. A lower control plane shows the GatewayClass, Ingress Operator, and namespace label.</desc>
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#101936"/><stop offset=".55" stop-color="#172650"/><stop offset="1" stop-color="#24215e"/></linearGradient>
+  <linearGradient id="panel" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#24345f" stop-opacity=".94"/><stop offset="1" stop-color="#18284f" stop-opacity=".98"/></linearGradient>
+  <linearGradient id="cyan" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#56e0e0"/><stop offset="1" stop-color="#28a9d3"/></linearGradient>
+  <linearGradient id="violet" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#c3a0ff"/><stop offset="1" stop-color="#8667f5"/></linearGradient>
+  <linearGradient id="orange" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffc875"/><stop offset="1" stop-color="#ff8a66"/></linearGradient>
+  <filter id="shadow" x="-30%" y="-30%" width="160%" height="180%"><feDropShadow dx="0" dy="18" stdDeviation="16" flood-color="#050b1c" flood-opacity=".38"/></filter>
+  <filter id="glow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="8" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <marker id="arrow" markerWidth="12" markerHeight="12" refX="9" refY="6" orient="auto"><path d="M1 1 10 6 1 11" fill="none" stroke="#74e4ec" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></marker>
+  <style>
+    text{font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
+    .label{fill:#f4f7ff;font-size:21px;font-weight:700}
+    .sub{fill:#b8c8ed;font-size:16px}
+    .tiny{fill:#91a8d3;font-size:13px;font-weight:700;letter-spacing:1.5px}
+    .flow{fill:none;stroke:#70dce9;stroke-width:3;marker-end:url(#arrow);filter:url(#glow)}
+  </style>
+</defs>
+<rect width="1600" height="900" rx="34" fill="url(#bg)"/>
+<circle cx="1380" cy="140" r="220" fill="#7659ee" opacity=".12"/>
+<circle cx="190" cy="790" r="280" fill="#29c4d0" opacity=".09"/>
+<path d="M0 615 385 400 760 615 385 832Z" fill="#233760" opacity=".2"/>
+<text x="84" y="86" fill="#66e0e5" font-size="15" font-weight="800" letter-spacing="3">POCKETINFRA  /  HANDS-ON LAB</text>
+<text x="84" y="143" fill="#fff" font-size="39" font-weight="800">Follow the request.</text>
+<text x="84" y="180" fill="#b8c8ed" font-size="20">OpenShift Gateway API · from DNS to application Pod</text>
+<g transform="translate(1285 75)">
+  <rect width="230" height="42" rx="21" fill="#ffffff" fill-opacity=".08" stroke="#ffffff" stroke-opacity=".15"/>
+  <circle cx="23" cy="21" r="5" fill="#68e5d2"/>
+  <text x="40" y="27" fill="#dce9ff" font-size="14" font-weight="700">HTTP TRAFFIC PATH</text>
+</g>
+<!-- Connection path -->
+<path class="flow" d="M263 397H322"/>
+<path class="flow" d="M495 397H552"/>
+<path class="flow" d="M736 397H792"/>
+<path class="flow" d="M977 397H1031"/>
+<path class="flow" d="M1203 397H1258"/>
+<!-- Client card -->
+<g filter="url(#shadow)">
+  <path d="M92 321 264 321 286 338 286 459 264 475 92 475 70 459 70 338Z" fill="#24365f"/>
+  <path d="M70 338 92 321V443L70 459Z" fill="#314a7d"/>
+  <path d="M92 443H264L286 459 264 475H92L70 459Z" fill="#172646"/>
+  <rect x="112" y="350" width="76" height="51" rx="8" fill="none" stroke="url(#cyan)" stroke-width="4"/>
+  <path d="M150 402v14m-21 0h42" stroke="#65dce6" stroke-width="4" stroke-linecap="round"/>
+  <text class="label" x="112" y="445">Client</text><text class="sub" x="112" y="466">browser / curl</text>
+</g>
+<!-- DNS card -->
+<g filter="url(#shadow)">
+  <path d="M345 321 503 321 525 338 525 459 503 475 345 475 323 459 323 338Z" fill="#263964"/>
+  <path d="M323 338 345 321V443L323 459Z" fill="#365080"/>
+  <path d="M345 443H503L525 459 503 475H345L323 459Z" fill="#19294e"/>
+  <circle cx="389" cy="375" r="25" fill="none" stroke="#ffd082" stroke-width="4"/>
+  <path d="M364 375h50M389 350c12 13 12 37 0 50m0-50c-12 13-12 37 0 50" fill="none" stroke="#ffd082" stroke-width="2"/>
+  <text class="label" x="365" y="432">Wildcard DNS</text><text class="sub" x="365" y="457">test.j2c-lab.intern</text>
+</g>
+<!-- MetalLB card -->
+<g filter="url(#shadow)">
+  <path d="M575 321 750 321 772 338 772 459 750 475 575 475 553 459 553 338Z" fill="#343263"/>
+  <path d="M553 338 575 321V443L553 459Z" fill="#4e478d"/>
+  <path d="M575 443H750L772 459 750 475H575L553 459Z" fill="#24244f"/>
+  <path d="M611 365h48l15 15-15 15h-48l-15-15z" fill="none" stroke="url(#violet)" stroke-width="4"/>
+  <circle cx="620" cy="380" r="4" fill="#c5a7ff"/><circle cx="650" cy="380" r="4" fill="#c5a7ff"/>
+  <text class="label" x="596" y="432">MetalLB</text><text class="sub" x="596" y="457">172.16.200.67</text>
+</g>
+<!-- Gateway card standout -->
+<g filter="url(#shadow)">
+  <path d="M816 300 1000 300 1022 318 1022 464 1000 481 816 481 794 464 794 318Z" fill="#174b69" stroke="#4ed9df" stroke-opacity=".75" stroke-width="2"/>
+  <path d="M794 318 816 300V463L794 481Z" fill="#16738b"/>
+  <path d="M816 463H1000L1022 464 1000 481H816L794 481Z" fill="#103b5d"/>
+  <path d="M854 344h74v54h-74zM844 344h94M864 333v11m54-11v11" fill="none" stroke="url(#cyan)" stroke-width="4" stroke-linejoin="round"/>
+  <circle cx="867" cy="367" r="4" fill="#6be5e4"/><circle cx="887" cy="367" r="4" fill="#6be5e4"/><circle cx="907" cy="367" r="4" fill="#6be5e4"/>
+  <text class="label" x="839" y="430">Gateway</text><text class="sub" x="839" y="453">project-marvel · :80</text>
+  <text x="839" y="474" fill="#6be4e8" font-size="13" font-weight="700">openshift-ingress</text>
+</g>
+<!-- Route card -->
+<g filter="url(#shadow)">
+  <path d="M1053 321 1218 321 1240 338 1240 459 1218 475 1053 475 1031 459 1031 338Z" fill="#39315f"/>
+  <path d="M1031 338 1053 321V443L1031 459Z" fill="#574687"/>
+  <path d="M1053 443H1218L1240 459 1218 475H1053L1031 459Z" fill="#292548"/>
+  <path d="M1081 355h43v50h-43zm12 12h20m-20 10h20m-20 10h14" fill="none" stroke="url(#violet)" stroke-width="4" stroke-linecap="round"/>
+  <text class="label" x="1078" y="435">HTTPRoute</text><text class="sub" x="1078" y="458">myapp-route · demo-100</text>
+</g>
+<!-- Service / Pod destination -->
+<g filter="url(#shadow)">
+  <path d="M1280 321 1468 321 1490 338 1490 459 1468 475 1280 475 1258 459 1258 338Z" fill="#4c3c50"/>
+  <path d="M1258 338 1280 321V443L1258 459Z" fill="#77535b"/>
+  <path d="M1280 443H1468L1490 459 1468 475H1280L1258 459Z" fill="#382f49"/>
+  <path d="M1300 359h35v35h-35zm49 0h35v35h-35m-49 17h35v18h-35zm49 0h35v18h-35z" fill="none" stroke="url(#orange)" stroke-width="3" rx="4"/>
+  <text class="label" x="1300" y="435">Service → Pod</text><text class="sub" x="1300" y="458">httpd · port 8080*</text>
+</g>
+<text x="94" y="531" class="tiny">CONTROL PLANE &amp; ROUTE ATTACHMENT</text>
+<!-- lower architecture links -->
+<path d="M305 645H440M670 645H810M1035 645H1180" stroke="#9e8df7" stroke-width="2.5" stroke-dasharray="7 9" fill="none"/>
+<g filter="url(#shadow)">
+  <rect x="88" y="575" width="285" height="132" rx="20" fill="url(#panel)" stroke="#8b7cf6" stroke-opacity=".65"/>
+  <circle cx="130" cy="620" r="19" fill="#8b7cf6" fill-opacity=".2" stroke="#b6a5ff" stroke-width="2"/>
+  <path d="M120 620h20m-10-10v20" stroke="#c9bcff" stroke-width="2.5" stroke-linecap="round"/>
+  <text class="tiny" x="162" y="615">PLATFORM</text><text class="label" x="112" y="663">GatewayClass</text><text class="sub" x="112" y="688">external-gateway-class</text>
+</g>
+<g filter="url(#shadow)">
+  <rect x="445" y="575" width="315" height="132" rx="20" fill="url(#panel)" stroke="#5fdfe4" stroke-opacity=".55"/>
+  <circle cx="489" cy="620" r="19" fill="#43d1d9" fill-opacity=".18" stroke="#63e3e6" stroke-width="2"/>
+  <path d="M480 626v-12l9-6 9 6v12l-9 6z" fill="none" stroke="#8ff2ed" stroke-width="2"/>
+  <text class="tiny" x="521" y="615">CONTROLLER</text><text class="label" x="469" y="663">Ingress Operator</text><text class="sub" x="469" y="688">manages the Gateway API controller</text>
+</g>
+<g filter="url(#shadow)">
+  <rect x="815" y="575" width="330" height="132" rx="20" fill="url(#panel)" stroke="#f1ad76" stroke-opacity=".6"/>
+  <circle cx="859" cy="620" r="19" fill="#ffad72" fill-opacity=".17" stroke="#ffc78d" stroke-width="2"/>
+  <path d="M850 613h18v14h-18zm4-4v-4m10 4v-4" fill="none" stroke="#ffd2a8" stroke-width="2"/>
+  <text class="tiny" x="891" y="615">NAMESPACE POLICY</text><text class="label" x="839" y="663">gateway-access=true</text><text class="sub" x="839" y="688">permits route attachment from demo-100</text>
+</g>
+<g transform="translate(1190 591)">
+  <text x="0" y="0" fill="#80e4e6" font-size="14" font-weight="800" letter-spacing="2">LEARN BY DOING</text>
+  <text x="0" y="35" fill="#d8e4ff" font-size="16">Apply YAML</text>
+  <text x="0" y="61" fill="#d8e4ff" font-size="16">Inspect status</text>
+  <text x="0" y="87" fill="#d8e4ff" font-size="16">Trace traffic</text>
+</g>
+<text x="88" y="790" fill="#94a9d2" font-size="14">*Confirm the backend Service port in your cluster. MetalLB pool selection and TLS are optional lab extensions.</text>
+<text x="88" y="833" fill="#60749f" font-size="13" letter-spacing="1.2">POCKETINFRA  ·  OPENSHIFT NETWORKING  ·  GATEWAY API</text>
+</svg>
