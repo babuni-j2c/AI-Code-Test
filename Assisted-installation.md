@@ -39,31 +39,7 @@ The design separates platform-managed gateway infrastructure from application-ow
 - The HTTPRoute is created in `demo-100` and sends matching requests to the `httpd` Service.
 - For an on-premises cluster, MetalLB can provide the Gateway address. DNS must resolve the application hostname to that address.
 
-```mermaid
-flowchart LR
-    Client[Client browser or curl]
-    DNS[Wildcard DNS<br/>test.j2c-lab.intern]
-    LB[MetalLB address<br/>172.16.200.67]
-    GW[Gateway: project-marvel<br/>openshift-ingress<br/>HTTP listener :80]
-    Route[HTTPRoute: myapp-route<br/>demo-100]
-    Svc[Service: httpd<br/>port 8080]
-    Pod[Application Pod]
-
-    Client -->|1. Request hostname| DNS
-    DNS -->|2. Resolves to Gateway address| LB
-    Client -->|3. HTTP request| LB
-    LB --> GW
-    GW -->|4. Host and path match| Route
-    Route -->|5. Forward to backend| Svc
-    Svc --> Pod
-
-    GC[GatewayClass: external-gateway-class]
-    Operator[OpenShift Ingress Operator<br/>Gateway API controller]
-    GC -. configures .-> Operator
-    Operator -. manages .-> GW
-    Label[Namespace label<br/>gateway-access=true]
-    Label -. allows route attachment .-> GW
-```
+![Colorful isometric architecture diagram showing the PocketInfra OpenShift Gateway API lab request flow](assets/pocketinfra-gateway-architecture.svg)
 
 The GatewayClass and Ingress Operator establish the controller; they are part of the control plane configuration. DNS resolution, the Gateway listener, the HTTPRoute, and the backend Service carry the application request. The Gateway's namespace selector is the gate that allows the route in `demo-100` to attach.
 
