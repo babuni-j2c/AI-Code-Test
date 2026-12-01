@@ -8,6 +8,48 @@ The examples use the lab domain j2c-lab.intern and gateway IP 172.16.200.67. Rep
 
 > **Verification note:** I recorded the GatewayClass, Gateway, and HTTPRoute outputs below during hands-on work. I have not tested every example in this article. In particular, validate the MetalLB annotation and backend Service port against your cluster before relying on those examples.
 
+## Architecture design
+
+The design separates platform-managed gateway infrastructure from application-owned routing resources:
+
+- The OpenShift Ingress Operator manages the Gateway API controller after the GatewayClass is created.
+- The Gateway is deployed in `openshift-ingress`. Its listener accepts HTTP traffic for the wildcard hostname.
+- The `gateway-access=true` namespace label permits the Gateway to accept routes from selected application namespaces.
+- The HTTPRoute is created in `demo-100` and sends matching requests to the `httpd` Service.
+- For an on-premises cluster, MetalLB can provide the Gateway address. DNS must resolve the application hostname to that address.
+
+```mermaid
+flowchart LR
+    Client[Client browser or curl]
+    DNS[Wildcard DNS<br/>test.j2c-lab.intern]
+    LB[MetalLB address<br/>172.16.200.67]
+    GW[Gateway: project-marvel<br/>openshift-ingress<br/>HTTP listener :80]
+    Route[HTTPRoute: myapp-route<br/>demo-100]
+    Svc[Service: httpd<br/>port 8080]
+    Pod[Application Pod]
+
+    Client -->|1. Request hostname| DNS
+    DNS -->|2. Resolves to Gateway address| LB
+    Client -->|3. HTTP request| LB
+    LB --> GW
+    GW -->|4. Host and path match| Route
+    Route -->|5. Forward to backend| Svc
+    Svc --> Pod
+
+    GC[GatewayClass: external-gateway-class]
+    Operator[OpenShift Ingress Operator<br/>Gateway API controller]
+    GC -. configures .-> Operator
+    Operator -. manages .-> GW
+    Label[Namespace label<br/>gateway-access=true]
+    Label -. allows route attachment .-> GW
+```
+
+The GatewayClass and Ingress Operator establish the controller; they are part of the control plane configuration. DNS resolution, the Gateway listener, the HTTPRoute, and the backend Service carry the application request. The Gateway's namespace selector is the gate that allows the route in `demo-100` to attach.
+
+**Traffic flow:** A client resolves `test.j2c-lab.intern` to the Gateway address, sends an HTTP request to port 80, and the Gateway selects the attached HTTPRoute by hostname and path. The route forwards the request to the `httpd` Service on its configured port, which routes it to an application Pod.
+
+> **Address note:** The diagram uses the lab address recorded in the hands-on output. MetalLB pool selection is optional and remains subject to the verification note in that section.
+
 ## Prerequisites
 
 - An OpenShift cluster with Gateway API support enabled.
