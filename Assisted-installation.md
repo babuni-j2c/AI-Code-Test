@@ -1,20 +1,29 @@
-Access the Application through dedicated Ingress/route
-GatewayClass
-Gateway
-Http/s Route
+## Access the Application through dedicated Ingress/route
+### GatewayClass
+### Gateway
+### Http/s Route
+
 https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/ingress_and_load_balancing/configuring-gateway-api?utm_source=chatgpt.com#understand-gateway-api_ingress-controller-dnsmgt
 
-Note: Configure WildCard DNS for the Gateway IP
+**Note: Configure WildCard DNS for the Gateway IP**
 
+```
 *.j2c-lab.intern  172.16.200.67
 
 $ nslookup demo.j2c-lab.intern  
-Create a test application on the demo-100 NS
+```
+### Create a test application on the demo-100 NS
+
+```
 $ oc new-project demo-100
 $ oc label namespace demo-100 gateway-access=true
 $ oc new-app httpd
 
-Create a Dedicated GatewayClass
+```
+
+### Create a Dedicated GatewayClass 
+
+```
 $cat gateway-class.yaml
 
 
@@ -24,6 +33,8 @@ metadata:
   name: external-gateway-class
 spec:
   controllerName: openshift.io/gateway-controller/v1
+```
+```
 root@terminal:~/gateway# oc describe  gatewayclasses.gateway.networking.k8s.io/external-gateway-class
 Name:         external-gateway-class
 Namespace:    
@@ -48,7 +59,11 @@ Status:
     Type:                  Accepted
 Events:                    <none>
 root@terminal:~/gateway# 
-Create dedicated project gateway
+```
+
+### Create dedicated project gateway
+
+```
 $ cat gateway.yaml
 
 
@@ -70,6 +85,9 @@ spec:
           selector:
             matchLabels:
               gateway-access: "true"
+```
+
+```
 root@terminal:~/gateway# oc get gateway -A
 NAMESPACE           NAME             CLASS                    ADDRESS         PROGRAMMED   AGE
 openshift-ingress   project-marvel   external-gateway-class   172.16.200.67   True         4m43s
@@ -104,6 +122,10 @@ spec:
     name: http
     port: 80
     protocol: HTTP
+```
+
+
+```
 $cat httproute.yaml
 
 
@@ -128,6 +150,9 @@ spec:
           port: 8080
 
 
+```
+
+```
 root@terminal:~/gateway# oc get httproutes.gateway.networking.k8s.io 
 NAME          HOSTNAMES                 AGE
 myapp-route   ["test.j2c-lab.intern"]   94s
@@ -187,10 +212,16 @@ Status:
       Namespace:  openshift-ingress
 Events:           <none>
 root@terminal:~/gateway# 
-$ curl test.j2c-lab.intern
-Note: Code not tested
+```
 
-Advance Ip address from MetalLB
+```
+$ curl test.j2c-lab.intern
+```
+
+**Note: Code not tested**
+
+### Advance Ip address from MetalLB
+```
 apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway
 metadata:
@@ -215,7 +246,11 @@ spec:
             matchLabels:
               gateway-access: "true"
 
-Common GatewayClass but different gateway for other NS
+```
+### Common GatewayClass but different gateway for other NS
+
+
+```
 root@terminal:~/gateway# cat 2-gateway.yaml 
 apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway
@@ -236,7 +271,12 @@ spec:
             matchLabels:
               gateway-access: "true"
 root@terminal:~/gateway# 
-HttpRoute and HttpsRoute
+```
+
+### HttpRoute and HttpsRoute
+
+
+```
 apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway
 metadata:
@@ -272,3 +312,8 @@ spec:
           selector:
             matchLabels:
               gateway-access: "true"
+```
+
+
+
+
