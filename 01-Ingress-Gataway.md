@@ -10,11 +10,10 @@ This approach gives the application a custom hostname and a dedicated Gateway ad
 
 ## About PocketInfra
 
-PocketInfra is a small startup offering hands-on infrastructure lab experiences. The OpenShift Gateway API workflow in this article can be practiced in the PocketInfra lab, from configuring a custom DNS name and MetalLB address to routing a request through a Gateway and HTTPRoute to an application Service.
+PocketInfra offers hands-on infrastructure lab environments where users can practice the OpenShift Gateway API workflow described in this article, including custom DNS and MetalLB configuration as well as routing requests through a Gateway and HTTPRoute to an application Service.
 
 Explore PocketInfra at [www.pocketinfra.com](https://www.pocketinfra.com).
 
-> **Hands-on note:** The outputs below are from the lab run. One captured Gateway output has a mismatch in the MetalLB pool annotation spelling. That inconsistency is called out below and should be checked against the live object before reusing the configuration.
 
 ## Hostname patterns in this lab
 
@@ -259,7 +258,6 @@ Inspect the live Gateway manifest:
 $ oc get gateway project-marvel -o yaml -n openshift-ingress
 ~~~~
 
-> **Technical verification required:** The manifest and the captured `last-applied-configuration` use `ipaddresspool-gateway`, but the captured live `spec.infrastructure.annotations` shows `ipaddresspool-gataway` (misspelled). The recorded Gateway had an address and was programmed, but confirm the live annotation value before copying the manifest or treating the output as definitive.
 
 ## 5. Create the application and label its namespace
 
