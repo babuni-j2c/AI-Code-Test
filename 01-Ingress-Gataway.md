@@ -39,7 +39,17 @@ Address: 172.16.200.10
 
 root@terminal:~# 
 ```
-
+### Metallb IpaddressPool configuration
+```
+root@terminal:~# oc get ipaddresspools.metallb.io/ipaddresspool-gateway -n metallb-system 
+NAME                    AUTO ASSIGN   AVOID BUGGY IPS   ADDRESSES
+ipaddresspool-gateway   true          false             ["172.16.200.10/32"]
+root@terminal:~/gateway# 
+root@terminal:~/gateway# oc get l2advertisements.metallb.io -n metallb-system 
+NAME               IPADDRESSPOOLS                                IPADDRESSPOOL SELECTORS   INTERFACES
+l2-advertisement   ["ip-address-pool","ipaddresspool-gateway"]                             
+root@terminal:~# 
+```
 
 ### Create a Dedicated GatewayClass 
 
@@ -87,7 +97,6 @@ root@terminal:~/gateway#
 ```
 $ cat gateway.yaml
 
-
 apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway
 metadata:
@@ -95,9 +104,12 @@ metadata:
   namespace: openshift-ingress
 spec:
   gatewayClassName: external-gateway-class
+  infrastructure:
+    annotations:
+      metallb.io/address-pool: ipaddresspool-gateway
   listeners:
     - name: http
-      hostname: "*.pocketinfra.com"
+      hostname: "*.lab-ocp5.pocketinfra.com"
       port: 80
       protocol: HTTP
       allowedRoutes:
@@ -112,39 +124,59 @@ spec:
 ```
 $ oc get gateway -A
 NAMESPACE           NAME             CLASS                    ADDRESS         PROGRAMMED   AGE
-openshift-ingress   project-marvel   external-gateway-class   172.16.200.67   True         4m43s
+openshift-ingress   project-marvel   external-gateway-class   172.16.200.10   True         3m59s
 $
 
 
 $ oc get   gateway/project-marvel -oyaml  -n openshift-ingress
-apiVersion: gateway.networking.k8s.io/v1
-kind: Gateway
-metadata:
-  annotations:
-    kubectl.kubernetes.io/last-applied-configuration: |
-      {"apiVersion":"gateway.networking.k8s.io/v1","kind":"Gateway","metadata":{"annotations":{},"name":"project-marvel","namespace":"openshift-ingress"},"spec":{"gatewayClassName":"external-gateway-class","listeners":[{"allowedRoutes":{"namespaces":{"from":"Selector","selector":{"matchLabels":{"gateway-access":"true"}}}},"hostname":"*.pocketinfra.com","name":"http","port":80,"protocol":"HTTP"}]}}
-  creationTimestamp: "2026-10-30T15:41:32Z"
-  generation: 1
-  labels:
-    istio.io/rev: openshift-gateway
-  name: project-marvel
-  namespace: openshift-ingress
-  resourceVersion: "64845984"
-  uid: ce59cf45-3695-469e-953b-5680bc3206a8
-spec:
-  gatewayClassName: external-gateway-class
-  listeners:
-  - allowedRoutes:
-      namespaces:
-        from: Selector
-        selector:
-          matchLabels:
-            gateway-access: "true"
-    hostname: '*.pocketinfra.com'
-    name: http
-    port: 80
-    protocol: HTTP
+apiVersion: v1
+items:
+- apiVersion: gateway.networking.k8s.io/v1
+  kind: Gateway
+  metadata:
+    annotations:
+      kubectl.kubernetes.io/last-applied-configuration: |
+        {"apiVersion":"gateway.networking.k8s.io/v1","kind":"Gateway","metadata":{"annotations":{},"name":"project-marvel","namespace":"openshift-ingress"},"spec":{"gatewayClassName":"external-gateway-class","infrastructure":{"annotations":{"metallb.io/address-pool":"ipaddresspool-gateway"}},"listeners":[{"allowedRoutes":{"namespaces":{"from":"Selector","selector":{"matchLabels":{"gateway-access":"true"}}}},"hostname":"*.lab-ocp5.pocketinfra.com","name":"http","port":80,"protocol":"HTTP"}]}}
+    creationTimestamp: "2026-12-02T13:21:37Z"
+    generation: 1
+    labels:
+      istio.io/rev: openshift-gateway
+    name: project-marvel
+    namespace: openshift-ingress
+    resourceVersion: "89091603"
+    uid: 10745449-4ca9-4855-a72c-b889bd077c34
+  spec:
+    gatewayClassName: external-gateway-class
+    infrastructure:
+      annotations:
+        metallb.io/address-pool: ipaddresspool-gataway
+    listeners:
+    - allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels:
+              gateway-access: "true"
+      hostname: '*.lab-ocp5.pocketinfra.com'
+      name: http
+      port: 80
+      protocol: HTTP
 ```
+### Create a test application on the project-marvel project and add the label for the Gateway
+
+```
+$ oc new-project project-marvel
+
+$ oc label namespace project-marvel gateway-access=true
+
+$ oc new-app --name test-httpd httpd
+$ oc get svc
+NAME         TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)             AGE
+test-httpd   ClusterIP   172.30.83.57   <none>        8080/TCP,8443/TCP   23s
+
+```
+
+
 ### Create Httproute to access the application externally with custom domain name
 
 ```
@@ -174,9 +206,10 @@ spec:
 ```
 
 ```
-$ oc get httproutes.gateway.networking.k8s.io 
-NAME          HOSTNAMES                 AGE
-route-test-app   ["test-app.pocketinfra.com"]   94s
+root@terminal:~# oc get httproutes.gateway.networking.k8s.io 
+NAME          HOSTNAMES                               AGE
+myapp-route   ["test-app.lab-ocp5.pocketinfra.com"]   5s
+root@terminal:~# 
 
 
 $ oc describe httproutes.gateway.networking.k8s.io route-test-app
@@ -235,19 +268,14 @@ Events:           <none>
 $
 ```
 
-### Create a test application on the project-marvel project
+### Test the connectivity 
+```
+$ curl http://test-app.lab-ocp5.pocketinfra.com
 
-```
-$ oc new-project project-marvel
-$ oc label namespace project-marvel gateway-access=true
-$ oc new-app --name test-app httpd
-
-```
-```
-$ curl test-app.pocketinfra.com
+Its working ...!!!!!
 ```
 
-**Note: Code not tested**
+
 
 ### Advance Ip address from MetalLB
 ```
