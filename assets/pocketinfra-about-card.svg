@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="520" viewBox="0 0 1440 520" role="img" aria-labelledby="title desc">
+<title id="title">PocketInfra hands-on infrastructure labs</title>
+<desc id="desc">Colorful animated isometric card showing the OpenShift Gateway API lab path: custom DNS, MetalLB, Gateway, HTTPRoute, and application Service.</desc>
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#111A39"/><stop offset=".52" stop-color="#252D68"/><stop offset="1" stop-color="#4A2E78"/></linearGradient>
+ <linearGradient id="cyan" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#84FFF0"/><stop offset="1" stop-color="#27BEDD"/></linearGradient>
+ <linearGradient id="violet" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#D9B6FF"/><stop offset="1" stop-color="#9775FF"/></linearGradient>
+ <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFE28A"/><stop offset="1" stop-color="#FF9D63"/></linearGradient>
+ <filter id="shadow" x="-30%" y="-40%" width="170%" height="190%"><feDropShadow dx="0" dy="15" stdDeviation="13" flood-color="#080D22" flood-opacity=".42"/></filter>
+ <filter id="glow" x="-150%" y="-150%" width="400%" height="400%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M1 1 9 5 1 9" fill="none" stroke="#73F2E9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></marker>
+ <style>
+  text{font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
+  .eyebrow{fill:#8EF3E8;font-size:14px;font-weight:800;letter-spacing:2.5px}
+  .headline{fill:#FFFFFF;font-size:38px;font-weight:850}
+  .body{fill:#D4E0FF;font-size:18px}
+  .node{fill:#F6F7FF;font-size:14px;font-weight:750}
+  .small{fill:#AFC0E6;font-size:12px}
+  .flow{fill:none;stroke:#72EDE5;stroke-width:3;stroke-dasharray:7 8;marker-end:url(#arrow);opacity:.9}
+  .pulse{animation:pulse 2.8s ease-in-out infinite;transform-origin:1290px 120px}
+  @keyframes pulse{0%,100%{opacity:.55;transform:scale(.96)}50%{opacity:1;transform:scale(1.05)}}
+ </style>
+</defs>
+<rect width="1440" height="520" rx="34" fill="url(#bg)"/>
+<circle cx="1280" cy="90" r="220" fill="#A27AFF" opacity=".12"><animate attributeName="r" values="205;235;205" dur="8s" repeatCount="indefinite"/></circle>
+<circle cx="230" cy="520" r="230" fill="#34DAD0" opacity=".09"/>
+<path d="M0 390 260 240 520 390 260 540Z" fill="#5269A5" opacity=".10"/>
+<!-- brand and message -->
+<g filter="url(#shadow)">
+ <path d="M74 97 120 70 166 97V151L120 178 74 151Z" fill="#1C4270"/>
+ <path d="M74 97 120 70V124L74 151Z" fill="#2587A4"/>
+ <path d="M120 70 166 97 120 124Z" fill="#55E3D8"/>
+ <path d="M120 124 166 97V151L120 178Z" fill="#314A91"/>
+ <path d="M74 151 120 124V178Z" fill="#1E315E"/>
+</g>
+<text class="eyebrow" x="195" y="91">POCKETINFRA  ·  HANDS-ON LABS</text>
+<text class="headline" x="195" y="143">Build it. Trace it. Understand it.</text>
+<text class="body" x="195" y="184">Practice the OpenShift Gateway API workflow in a real lab environment.</text>
+<text class="body" x="195" y="214">Configure DNS and MetalLB, then follow a request to the application Service.</text>
+<g class="pulse" transform="translate(1210 64)">
+ <rect width="165" height="42" rx="21" fill="#FFFFFF" fill-opacity=".09" stroke="#9EF3E9" stroke-opacity=".5"/>
+ <circle cx="22" cy="21" r="5" fill="#73F3D8"/>
+ <text x="39" y="26" fill="#E4F9FF" font-size="12" font-weight="800" letter-spacing="1">LAB WORKFLOW</text>
+</g>
+<!-- moving network line -->
+<path class="flow" d="M179 347H300"/><path class="flow" d="M395 347H511"/><path class="flow" d="M606 347H722"/><path class="flow" d="M817 347H933"/><path class="flow" d="M1028 347H1144"/>
+<circle r="7" fill="#B2FFF5" filter="url(#glow)"><animateMotion dur="1.6s" repeatCount="indefinite" path="M179 347H300"/></circle>
+<circle r="7" fill="#FFE79D" filter="url(#glow)"><animateMotion dur="1.8s" begin=".35s" repeatCount="indefinite" path="M395 347H511"/></circle>
+<circle r="8" fill="#BFFFF6" filter="url(#glow)"><animateMotion dur="1.8s" begin=".7s" repeatCount="indefinite" path="M606 347H722"/></circle>
+<circle r="7" fill="#D9BDFF" filter="url(#glow)"><animateMotion dur="1.8s" begin="1.05s" repeatCount="indefinite" path="M817 347H933"/></circle>
+<circle r="7" fill="#FFD29A" filter="url(#glow)"><animateMotion dur="1.8s" begin="1.4s" repeatCount="indefinite" path="M1028 347H1144"/></circle>
+<!-- isometric tiles -->
+<g filter="url(#shadow)">
+ <path d="M75 299 98 284 270 284 293 299V398L270 414H98L75 398Z" fill="#294567"/><path d="M75 299 98 284V398L75 414Z" fill="#367698"/><path d="M98 398H270L293 414H98L75 414Z" fill="#1B2F50"/>
+ <circle cx="132" cy="328" r="17" fill="none" stroke="url(#gold)" stroke-width="3"/><path d="M115 328h34m-17-17c9 10 9 24 0 34m0-34c-9 10-9 24 0 34" fill="none" stroke="#FFE28A" stroke-width="1.7"/>
+ <text class="node" x="105" y="373">CUSTOM DNS</text><text class="small" x="105" y="393">hostname → Gateway IP</text>
+</g>
+<g filter="url(#shadow)">
+ <path d="M307 299 330 284 502 284 525 299V398L502 414H330L307 398Z" fill="#463A71"/><path d="M307 299 330 284V398L307 414Z" fill="#68549E"/><path d="M330 398H502L525 414H330L307 414Z" fill="#2C2852"/>
+ <path d="M361 317h46l12 12-12 12h-46l-12-12z" fill="none" stroke="url(#violet)" stroke-width="3"/><circle cx="370" cy="329" r="3" fill="#E0C8FF"/><circle cx="398" cy="329" r="3" fill="#E0C8FF"/>
+ <text class="node" x="337" y="373">METALLB</text><text class="small" x="337" y="393">allocates + advertises IP</text>
+</g>
+<g filter="url(#shadow)">
+ <path d="M539 299 562 284 734 284 757 299V398L734 414H562L539 398Z" fill="#15586A" stroke="#58E3DD" stroke-opacity=".7"/><path d="M539 299 562 284V398L539 414Z" fill="#207E91"/><path d="M562 398H734L757 414H562L539 414Z" fill="#103B50"/>
+ <path d="M594 312h59v36h-59zM587 312h73m-58-8v8m43-8v8" fill="none" stroke="url(#cyan)" stroke-width="3"/>
+ <text class="node" x="569" y="373">GATEWAY</text><text class="small" x="569" y="393">listener · port 80</text>
+</g>
+<g filter="url(#shadow)">
+ <path d="M771 299 794 284 966 284 989 299V398L966 414H794L771 398Z" fill="#49375E"/><path d="M771 299 794 284V398L771 414Z" fill="#70528D"/><path d="M794 398H966L989 414H794L771 414Z" fill="#302545"/>
+ <path d="M826 309h34v39h-34zm8 10h18m-18 9h18m-18 9h14" fill="none" stroke="url(#violet)" stroke-width="3" stroke-linecap="round"/>
+ <text class="node" x="801" y="373">HTTPROUTE</text><text class="small" x="801" y="393">hostname + path match</text>
+</g>
+<g filter="url(#shadow)">
+ <path d="M1003 299 1026 284 1198 284 1221 299V398L1198 414H1026L1003 398Z" fill="#634348"/><path d="M1003 299 1026 284V398L1003 414Z" fill="#94615D"/><path d="M1026 398H1198L1221 414H1026L1003 414Z" fill="#412F3B"/>
+ <rect x="1060" y="310" width="30" height="30" rx="4" fill="none" stroke="url(#gold)" stroke-width="3"/><rect x="1100" y="310" width="30" height="30" rx="4" fill="none" stroke="#FFC18B" stroke-width="3"/><path d="M1067 320h16m-16 7h16m24-7h16m-16 7h16" stroke="#FFD5A5" stroke-width="2"/>
+ <text class="node" x="1033" y="373">APPLICATION</text><text class="small" x="1033" y="393">Service → Pod</text>
+</g>
+<text x="1260" y="321" fill="#88F4E8" font-size="13" font-weight="800" letter-spacing="1.5">LEARN BY</text>
+<text x="1260" y="346" fill="#FFFFFF" font-size="17" font-weight="800">doing</text>
+<text x="1260" y="374" fill="#C5D2F2" font-size="13">Configure</text>
+<text x="1260" y="396" fill="#C5D2F2" font-size="13">Verify</text>
+<text x="1260" y="418" fill="#C5D2F2" font-size="13">Troubleshoot</text>
+<text x="75" y="472" fill="#AFC0E6" font-size="14">A practical OpenShift Gateway API exercise, from custom DNS to the backend application Service.</text>
+<text x="75" y="498" fill="#78EADF" font-size="13" font-weight="800" letter-spacing="1.2">EXPLORE POCKETINFRA  ·  POCKETINFRA.COM</text>
+</svg>
