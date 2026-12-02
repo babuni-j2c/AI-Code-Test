@@ -10,13 +10,9 @@ This approach gives the application a custom hostname and a dedicated Gateway ad
 
 ## About PocketInfra
 
-![Animated isometric PocketInfra lab card showing the workflow from DNS and MetalLB through Gateway API to an application Service](assets/pocketinfra-about-card.svg)
+PocketInfra provides hands-on infrastructure lab environments for practical learning. This OpenShift Gateway API exercise is available in the PocketInfra lab, where users can work through the setup and test application connectivity.
 
-PocketInfra offers hands-on infrastructure lab environments where users can practice this OpenShift Gateway API workflow.
-
-**In this lab:** Configure custom DNS and MetalLB, then trace requests through a Gateway and HTTPRoute to an application Service.
-
-Explore PocketInfra at [www.pocketinfra.com](https://www.pocketinfra.com/).
+[Explore PocketInfra labs](https://www.pocketinfra.com/).
 
 
 ## Hostname patterns in this lab
