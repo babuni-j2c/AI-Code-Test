@@ -1,11 +1,13 @@
 ## Access OpenShift Application from external without use OpenShift default Ingress and customize the default domain name
 Example:
+
+```
 OpenShift Default domain url : *.apps.ocp-ns-test.pocketinfra.com
 OpenShift custom domain url : *.lab-ocp5.pocketinfra.com
                             : hospital.lab-ocp5.pocketinfra.com
 OpenShift custom dedicated url                            
                             : bank-app.pocketinfra.com
-
+```
 ### Technical steps:
 Configure WildCard DNS for the new Gateway IP which is for your new custom domain
 
