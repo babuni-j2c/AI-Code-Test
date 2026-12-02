@@ -1,23 +1,22 @@
-## Access the Application through dedicated Ingress/route
-### GatewayClass
-### Gateway
-### Http/s Route
+## Access OpenShift Application from external without use OpenShift default Ingress and customize the default domain name
+Example:
+OpenShift Default domain url : *.apps.ocp-ns-test.pocketinfra.com
+OpenShift custom domain url : *.pocketinfra.com
 
-https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/ingress_and_load_balancing/configuring-gateway-api?utm_source=chatgpt.com#understand-gateway-api_ingress-controller-dnsmgt
-
-**Note: Configure WildCard DNS for the Gateway IP**
-
-```
-*.j2c-lab.intern  172.16.200.67
-
-$ nslookup demo.j2c-lab.intern  
-```
-### Create a test application on the demo-100 NS
+### Technical steps:
+Configure WildCard DNS for the new Gateway IP which is for your new custom domain
 
 ```
-$ oc new-project demo-100
-$ oc label namespace demo-100 gateway-access=true
-$ oc new-app httpd
+*.pocketinfra.com 172.16.200.67
+
+$ nslookup demo-app.pocketinfra.com 
+```
+### Create a test application on the project-marvel project
+
+```
+$ oc new-project project-marvel
+$ oc label namespace project-marvel gateway-access=true
+$ oc new-app --name test-app httpd
 
 ```
 
@@ -34,8 +33,9 @@ metadata:
 spec:
   controllerName: openshift.io/gateway-controller/v1
 ```
+### Validate the status for Gateway class
 ```
-root@terminal:~/gateway# oc describe  gatewayclasses.gateway.networking.k8s.io/external-gateway-class
+$ oc describe  gatewayclasses.gateway.networking.k8s.io/external-gateway-class
 Name:         external-gateway-class
 Namespace:    
 Labels:       <none>
@@ -76,7 +76,7 @@ spec:
   gatewayClassName: external-gateway-class
   listeners:
     - name: http
-      hostname: "*.j2c-lab.intern"
+      hostname: "*.pocketinfra.com"
       port: 80
       protocol: HTTP
       allowedRoutes:
@@ -86,21 +86,22 @@ spec:
             matchLabels:
               gateway-access: "true"
 ```
+### Validate the status for Gateway class
 
 ```
-root@terminal:~/gateway# oc get gateway -A
+$ oc get gateway -A
 NAMESPACE           NAME             CLASS                    ADDRESS         PROGRAMMED   AGE
 openshift-ingress   project-marvel   external-gateway-class   172.16.200.67   True         4m43s
-root@terminal:~/gateway#
+$
 
 
-root@terminal:~/gateway# oc get   gateway/project-marvel -oyaml  -n openshift-ingress
+$ oc get   gateway/project-marvel -oyaml  -n openshift-ingress
 apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway
 metadata:
   annotations:
     kubectl.kubernetes.io/last-applied-configuration: |
-      {"apiVersion":"gateway.networking.k8s.io/v1","kind":"Gateway","metadata":{"annotations":{},"name":"project-marvel","namespace":"openshift-ingress"},"spec":{"gatewayClassName":"external-gateway-class","listeners":[{"allowedRoutes":{"namespaces":{"from":"Selector","selector":{"matchLabels":{"gateway-access":"true"}}}},"hostname":"*.j2c-lab.intern","name":"http","port":80,"protocol":"HTTP"}]}}
+      {"apiVersion":"gateway.networking.k8s.io/v1","kind":"Gateway","metadata":{"annotations":{},"name":"project-marvel","namespace":"openshift-ingress"},"spec":{"gatewayClassName":"external-gateway-class","listeners":[{"allowedRoutes":{"namespaces":{"from":"Selector","selector":{"matchLabels":{"gateway-access":"true"}}}},"hostname":"*.pocketinfra.com","name":"http","port":80,"protocol":"HTTP"}]}}
   creationTimestamp: "2026-10-30T15:41:32Z"
   generation: 1
   labels:
@@ -118,12 +119,12 @@ spec:
         selector:
           matchLabels:
             gateway-access: "true"
-    hostname: '*.j2c-lab.intern'
+    hostname: '*.pocketinfra.com'
     name: http
     port: 80
     protocol: HTTP
 ```
-
+### Create Httproute to access the application externally with custom domain name
 
 ```
 $cat httproute.yaml
@@ -132,14 +133,13 @@ $cat httproute.yaml
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
-  name: myapp-route
-  namespace: demo-100
+  name: route-test-app
 spec:
   parentRefs:
     - name: project-marvel
       namespace: openshift-ingress
   hostnames:
-    - test.j2c-lab.intern
+    - test-app.pocketinfra.com
   rules:
     - matches:
         - path:
@@ -153,14 +153,14 @@ spec:
 ```
 
 ```
-root@terminal:~/gateway# oc get httproutes.gateway.networking.k8s.io 
+$ oc get httproutes.gateway.networking.k8s.io 
 NAME          HOSTNAMES                 AGE
-myapp-route   ["test.j2c-lab.intern"]   94s
+route-test-app   ["test-app.pocketinfra.com"]   94s
 
 
-root@terminal:~/gateway# oc describe httproutes.gateway.networking.k8s.io 
-Name:         myapp-route
-Namespace:    demo-100
+$ oc describe httproutes.gateway.networking.k8s.io route-test-app
+Name:         route-test-app
+Namespace:    project-marvel
 Labels:       <none>
 Annotations:  <none>
 API Version:  gateway.networking.k8s.io/v1
@@ -172,7 +172,7 @@ Metadata:
   UID:                 146aba65-4651-4e01-91c2-0e5de10cf002
 Spec:
   Hostnames:
-    test.j2c-lab.intern
+    test-app.pocketinfra.com
   Parent Refs:
     Group:      gateway.networking.k8s.io
     Kind:       Gateway
@@ -211,11 +211,11 @@ Status:
       Name:       project-marvel
       Namespace:  openshift-ingress
 Events:           <none>
-root@terminal:~/gateway# 
+$
 ```
 
 ```
-$ curl test.j2c-lab.intern
+$ curl test-app.pocketinfra.com
 ```
 
 **Note: Code not tested**
