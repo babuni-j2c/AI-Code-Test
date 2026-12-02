@@ -8,6 +8,19 @@ OpenShift custom domain url : *.lab-ocp5.pocketinfra.com
 OpenShift custom dedicated url                            
                             : bank-app.pocketinfra.com
 ```
+### prerequisite
+
+```
+# Wildcard DNS setup for common and multiple application [*.lab-ocp5.pocketinfra.com]
+# Dedicated dns setup deticated project [bank-app.pocketinfra.com]
+
+# Metallb setup and configuration
+# GatawayClass setup
+# Gateway setup
+# HttpRoute setup
+# Connection test 
+```
+
 ### Technical steps:
 Configure WildCard DNS for the new Gateway IP which is for your new custom domain
 
