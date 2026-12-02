@@ -25,7 +25,7 @@ OpenShift custom dedicated url
 Configure WildCard DNS for the new Gateway IP which is for your new custom domain
 
 ```
-*.pocketinfra.com 172.16.200.67
+*.lab-ocp5.pocketinfra.com 172.16.200.67
 
 $ nslookup demo-app.pocketinfra.com 
 ```
