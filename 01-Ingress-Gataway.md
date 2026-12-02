@@ -108,7 +108,7 @@ The animated isometric view shows the same path with moving traffic markers. Ope
 3. MetalLB allocates the address from the selected pool and advertises it through the configured L2Advertisement.
 4. The client sends HTTP traffic to the Gateway address on port 80.
 5. The Gateway listener accepts the hostname. The namespace selector allows the HTTPRoute in `project-marvel` to attach.
-6. The HTTPRoute matches the request path and forwards it to `test-httpd:8080).
+6. The HTTPRoute matches the request path and forwards it to `test-httpd:8080`.
 7. The Service directs traffic to its application endpoints.
 
 ## 1. Configure and verify wildcard DNS
@@ -132,11 +132,11 @@ Address: 172.16.200.10
 
 **Why this matters:** DNS maps the application hostname to the Gateway address. The Gateway listener and HTTPRoute then decide how requests for that hostname are handled.
 
-**Verify:** The `Address` returned by `nslookup` should match the Gateway address shown later by `oc get gateway -A).
+**Verify:** The `Address` returned by `nslookup` should match the Gateway address shown later by `oc get gateway -A`.
 
 ## 2. Verify the MetalLB address pool and advertisement
 
-The lab output shows an IPAddressPool named `ipaddresspool-gateway) in `metallb-system`:
+The lab output shows an IPAddressPool named `ipaddresspool-gateway` in `metallb-system`:
 
 ~~~~console
 root@terminal:~# oc get ipaddresspools.metallb.io/ipaddresspool-gateway -n metallb-system
@@ -334,7 +334,7 @@ root@terminal:~# curl http://test-app.lab-ocp5.pocketinfra.com
 Its working ...!!!!!
 ~~~~
 
-**Expected outcome:** The hostname resolves to `172.16.200.10), the Gateway listener receives the HTTP request on port 80, and the route forwards it to the `test-httpd` Service on port 8080.
+**Expected outcome:** The hostname resolves to `172.16.200.10`, the Gateway listener receives the HTTP request on port 80, and the route forwards it to the `test-httpd` Service on port 8080.
 
 ## Troubleshooting
 
@@ -345,7 +345,7 @@ Its working ...!!!!!
 | MetalLB assigns an address but clients cannot reach it | Confirm that the L2Advertisement selects the intended pool and that the address is advertised on the expected network. |
 | Gateway is not programmed | Inspect the Gateway status and GatewayClass status; confirm the Gateway references the intended class and its listener configuration is accepted. |
 | HTTPRoute is not accepted or attached | Confirm the Gateway name and namespace in `parentRefs`, the route namespace label, and that the listener hostname covers the HTTPRoute hostname. |
-| Route is accepted but the application does not respond | Confirm the Service exists in `project-marvel), has endpoints, and exposes port 8080. Check the application separately from DNS and Gateway reachability. |
+| Route is accepted but the application does not respond | Confirm the Service exists in `project-marvel`, has endpoints, and exposes port 8080. Check the application separately from DNS and Gateway reachability. |
 | Request reaches the wrong application | Check the HTTPRoute hostname and path matches and the backend Service name. |
 
 Useful commands for checking application resources:
