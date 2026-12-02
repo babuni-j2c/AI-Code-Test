@@ -8,6 +8,12 @@ The example uses a Gateway named `project-marvel` in `openshift-ingress`, an app
 
 This approach gives the application a custom hostname and a dedicated Gateway address instead of using the cluster's default application hostname. The Gateway API controller and resources are still managed through OpenShift's Ingress Operator.
 
+## About PocketInfra
+
+PocketInfra is a small startup offering hands-on infrastructure lab experiences. The OpenShift Gateway API workflow in this article can be practiced in the PocketInfra lab, from configuring a custom DNS name and MetalLB address to routing a request through a Gateway and HTTPRoute to an application Service.
+
+Explore PocketInfra at [www.pocketinfra.com](https://www.pocketinfra.com).
+
 > **Hands-on note:** The outputs below are from the lab run. One captured Gateway output has a mismatch in the MetalLB pool annotation spelling. That inconsistency is called out below and should be checked against the live object before reusing the configuration.
 
 ## Hostname patterns in this lab
