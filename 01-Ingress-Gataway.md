@@ -19,8 +19,8 @@ OpenShift custom dedicated url
 # Gateway setup
 # HttpRoute setup
 # Project creation
-# Test application host
-# Connection test
+# Deplot the application
+# Connection test for the application 
 ```
 
 ### Technical steps:
@@ -180,28 +180,24 @@ test-httpd   ClusterIP   172.30.83.57   <none>        8080/TCP,8443/TCP   23s
 ### Create Httproute to access the application externally with custom domain name
 
 ```
-$cat httproute.yaml
-
-
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
-  name: route-test-app
+  name: myapp-route
 spec:
   parentRefs:
     - name: project-marvel
       namespace: openshift-ingress
   hostnames:
-    - test-app.pocketinfra.com
+    - test-app.lab-ocp5.pocketinfra.com
   rules:
     - matches:
         - path:
             type: PathPrefix
             value: /
       backendRefs:
-        - name: httpd
+        - name: test-httpd
           port: 8080
-
 
 ```
 
@@ -212,165 +208,12 @@ myapp-route   ["test-app.lab-ocp5.pocketinfra.com"]   5s
 root@terminal:~# 
 
 
-$ oc describe httproutes.gateway.networking.k8s.io route-test-app
-Name:         route-test-app
-Namespace:    project-marvel
-Labels:       <none>
-Annotations:  <none>
-API Version:  gateway.networking.k8s.io/v1
-Kind:         HTTPRoute
-Metadata:
-  Creation Timestamp:  2026-10-30T16:16:08Z
-  Generation:          1
-  Resource Version:    64866744
-  UID:                 146aba65-4651-4e01-91c2-0e5de10cf002
-Spec:
-  Hostnames:
-    test-app.pocketinfra.com
-  Parent Refs:
-    Group:      gateway.networking.k8s.io
-    Kind:       Gateway
-    Name:       project-marvel
-    Namespace:  openshift-ingress
-  Rules:
-    Backend Refs:
-      Group:   
-      Kind:    Service
-      Name:    httpd
-      Port:    8080
-      Weight:  1
-    Matches:
-      Path:
-        Type:   PathPrefix
-        Value:  /
-Status:
-  Parents:
-    Conditions:
-      Last Transition Time:  2026-10-30T16:16:08Z
-      Message:               Route was valid
-      Observed Generation:   1
-      Reason:                Accepted
-      Status:                True
-      Type:                  Accepted
-      Last Transition Time:  2026-10-30T16:16:08Z
-      Message:               All references resolved
-      Observed Generation:   1
-      Reason:                ResolvedRefs
-      Status:                True
-      Type:                  ResolvedRefs
-    Controller Name:         openshift.io/gateway-controller/v1
-    Parent Ref:
-      Group:      gateway.networking.k8s.io
-      Kind:       Gateway
-      Name:       project-marvel
-      Namespace:  openshift-ingress
-Events:           <none>
-$
-```
-
 ### Test the connectivity 
 ```
-$ curl http://test-app.lab-ocp5.pocketinfra.com
+root@terminal:~# curl http://test-app.lab-ocp5.pocketinfra.com
 
 Its working ...!!!!!
 ```
-
-
-
-### Advance Ip address from MetalLB
-```
-apiVersion: gateway.networking.k8s.io/v1
-kind: Gateway
-metadata:
-  name: project-marvel
-  namespace: openshift-ingress
-spec:
-  gatewayClassName: external-gateway-class
-
-  infrastructure:
-    annotations:
-      metallb.io/address-pool: project-marvel-pool
-
-  listeners:
-    - name: http
-      hostname: "*.j2c-lab.intern"
-      port: 80
-      protocol: HTTP
-      allowedRoutes:
-        namespaces:
-          from: Selector
-          selector:
-            matchLabels:
-              gateway-access: "true"
-
-```
-### Common GatewayClass but different gateway for other NS
-
-
-```
-root@terminal:~/gateway# cat 2-gateway.yaml 
-apiVersion: gateway.networking.k8s.io/v1
-kind: Gateway
-metadata:
-  name: project-galaxy
-  namespace: openshift-ingress
-spec:
-  gatewayClassName: external-gateway-class
-  listeners:
-    - name: http
-      hostname: "*.j2c.intern"
-      port: 80
-      protocol: HTTP
-      allowedRoutes:
-        namespaces:
-          from: Selector
-          selector:
-            matchLabels:
-              gateway-access: "true"
-root@terminal:~/gateway# 
-```
-
-### HttpRoute and HttpsRoute
-
-
-```
-apiVersion: gateway.networking.k8s.io/v1
-kind: Gateway
-metadata:
-  name: project-marvel
-  namespace: openshift-ingress
-spec:
-  gatewayClassName: external-gateway-class
-
-  listeners:
-    - name: http
-      hostname: "*.j2c-lab.intern"
-      port: 80
-      protocol: HTTP
-      allowedRoutes:
-        namespaces:
-          from: Selector
-          selector:
-            matchLabels:
-              gateway-access: "true"
-
-    - name: https
-      hostname: "*.j2c-lab.intern"
-      port: 443
-      protocol: HTTPS
-      tls:
-        mode: Terminate
-        certificateRefs:
-          - kind: Secret
-            name: j2c-lab-tls
-      allowedRoutes:
-        namespaces:
-          from: Selector
-          selector:
-            matchLabels:
-              gateway-access: "true"
-```
-
 
 
 
