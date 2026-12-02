@@ -1,66 +1,63 @@
-# Configure OpenShift Gateway API for Application Traffic
+# Expose OpenShift Applications with Gateway API
 
 ## Introduction
 
-This guide documents my hands-on setup of dedicated OpenShift Gateway API resources to expose an application through an HTTP gateway. It covers a GatewayClass, a Gateway in the openshift-ingress namespace, cross-namespace route access, and an HTTPRoute in an application namespace. It also includes examples for MetalLB address-pool selection, a second Gateway, and HTTPS.
+This article documents my hands-on setup for exposing an application through the OpenShift Gateway API. It follows the request from DNS resolution to a Gateway listener, across an HTTPRoute, and into an application Service.
 
-The examples use the lab domain j2c-lab.intern and gateway IP 172.16.200.67. Replace these values with those from your environment.
+The lab uses a Gateway in the `openshift-ingress` namespace and an HTTPRoute in the `demo-100` application namespace. A namespace label controls which routes may attach to the Gateway. The examples use the lab domain `j2c-lab.intern` and the observed Gateway address `172.16.200.67`; replace these values with the values from your cluster.
 
-> **Verification note:** I recorded the GatewayClass, Gateway, and HTTPRoute outputs below during hands-on work. I have not tested every example in this article. In particular, validate the MetalLB annotation and backend Service port against your cluster before relying on those examples.
+This lab is available through [PocketInfra](https://www.pocketinfra.com). The command output below records hands-on work. Validate environment-specific values before running the optional MetalLB and HTTPS examples.
 
-## A hands-on lab for PocketInfra customers
+> **Scope:** The core example documents an HTTP Gateway and route. The backend Service port and the optional MetalLB address-pool configuration need to be checked against the target cluster.
 
-This OpenShift Gateway API lab is ready to use on [PocketInfra](https://www.pocketinfra.com). It gives customers a practical environment to build and follow an end-to-end application traffic path, from DNS resolution through a Gateway and HTTPRoute to a backend Service.
+## What this lab demonstrates
 
-### What learners practice
-
-- Create and inspect a GatewayClass and Gateway.
-- Allow application routes from a labelled namespace.
-- Attach an HTTPRoute across namespaces and direct traffic to a Service.
-- Check resource status and test application access with curl.
-- Explore optional MetalLB address-pool and HTTPS listener configurations.
-
-### Customer-facing highlights
-
-The lab emphasizes practical OpenShift networking work: learners apply Kubernetes YAML, inspect live resource status, connect platform and application resources, and troubleshoot the request path. Its architecture also demonstrates how platform teams can provide a shared Gateway while application teams manage routes in their own namespaces.
-
-**Suggested short description:**  
-*Build hands-on OpenShift Gateway API skills in a PocketInfra lab. Configure a GatewayClass, expose an application through a cross-namespace HTTPRoute, and trace traffic from DNS to the backend Service.*
-
-> The core HTTP exercise is documented with hands-on command output. The MetalLB address-pool example is marked for validation, and the HTTPS example requires a valid TLS Secret in the Gateway namespace. Confirm these optional configurations in the PocketInfra cluster profile before presenting them as included lab activities.
-
-## Architecture design
-
-The design separates platform-managed gateway infrastructure from application-owned routing resources:
-
-- The OpenShift Ingress Operator manages the Gateway API controller after the GatewayClass is created.
-- The Gateway is deployed in `openshift-ingress`. Its listener accepts HTTP traffic for the wildcard hostname.
-- The `gateway-access=true` namespace label permits the Gateway to accept routes from selected application namespaces.
-- The HTTPRoute is created in `demo-100` and sends matching requests to the `httpd` Service.
-- For an on-premises cluster, MetalLB can provide the Gateway address. DNS must resolve the application hostname to that address.
-
-![Colorful isometric architecture diagram showing the PocketInfra OpenShift Gateway API lab request flow](assets/pocketinfra-gateway-architecture.svg)
-
-The GatewayClass and Ingress Operator establish the controller; they are part of the control plane configuration. DNS resolution, the Gateway listener, the HTTPRoute, and the backend Service carry the application request. The Gateway's namespace selector is the gate that allows the route in `demo-100` to attach.
-
-**Traffic flow:** A client resolves `test.j2c-lab.intern` to the Gateway address, sends an HTTP request to port 80, and the Gateway selects the attached HTTPRoute by hostname and path. The route forwards the request to the `httpd` Service on its configured port, which routes it to an application Pod.
-
-> **Address note:** The diagram uses the lab address recorded in the hands-on output. MetalLB pool selection is optional and remains subject to the verification note in that section.
+- Creating and inspecting a GatewayClass and Gateway.
+- Restricting route attachment with a namespace label selector.
+- Attaching an HTTPRoute across namespaces.
+- Routing requests by hostname and path to an application Service.
+- Verifying resource status, DNS resolution, and application access.
+- Optional extensions for MetalLB address-pool selection, a second Gateway, and TLS termination.
 
 ## Prerequisites
 
-- An OpenShift cluster with Gateway API support enabled.
-- Cluster-admin access to create the GatewayClass and resources in openshift-ingress.
-- The OpenShift CLI (oc) installed and authenticated to the target cluster.
-- A configured load balancer controller for an on-premises cluster, such as MetalLB.
-- A DNS record, or permission to configure one, that points the application hostname to the Gateway address.
+- An OpenShift cluster version that supports the Gateway API implementation described in the [OpenShift 4.22 Gateway API documentation](https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/ingress_and_load_balancing/configuring-gateway-api). Check the documentation for your installed cluster version.
+- The OpenShift CLI (`oc`) installed and connected to the intended cluster.
+- Cluster-admin permissions to create the GatewayClass and resources in `openshift-ingress`.
+- A load balancer controller, such as MetalLB, configured for an on-premises cluster.
+- A DNS record that maps the application hostname to the Gateway address. On-premises environments might require this record to be configured manually.
 - A target application Service in the namespace where the HTTPRoute will be created.
+- For the HTTPS example, a TLS Secret in the Gateway namespace with a certificate valid for the listener hostname.
 
-The OpenShift 4.22 documentation describes creating a GatewayClass to enable Gateway API for the Ingress Operator. Review the [Gateway API documentation](https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/ingress_and_load_balancing/configuring-gateway-api) for version-specific requirements.
+## Architecture and component roles
+
+![Colorful isometric architecture diagram showing the OpenShift Gateway API request flow from client through DNS, Gateway, HTTPRoute, Service, and Pod](assets/pocketinfra-gateway-architecture.svg)
+
+The request path uses several resources, each with a distinct role:
+
+| Component | Role in this lab |
+|---|---|
+| GatewayClass | Selects the Gateway API controller. The OpenShift Ingress Operator recognizes the controller name used in this guide and manages the Gateway API components. |
+| Gateway | Defines the network listener, hostname, protocol, port, and which namespaces may attach routes. This Gateway is placed in `openshift-ingress`. |
+| Namespace label | Marks trusted application namespaces. The Gateway listener selector permits routes from namespaces labelled `gateway-access=true`. |
+| HTTPRoute | Defines the application hostname, path match, parent Gateway, and backend Service. The route resides in `demo-100`. |
+| Service | Provides the in-cluster endpoint named by the HTTPRoute backend reference. The route's port must match a Service port. |
+| Load balancer and DNS | The load balancer provides the Gateway address; DNS maps the application hostname to that address. For an on-premises lab, MetalLB can provide the address, while DNS records are configured for the environment. |
+
+### Request and control flow
+
+1. The client resolves `test.j2c-lab.intern` to the Gateway address.
+2. The client sends an HTTP request to the Gateway address on port 80.
+3. The Gateway listener accepts requests for the matching hostname.
+4. The HTTPRoute attaches to the Gateway because its namespace satisfies the listener's label selector.
+5. The route matches the hostname and path, then forwards the request to the `httpd` Service on the configured port.
+6. The Service sends traffic to its application endpoints.
+
+The GatewayClass and Ingress Operator configure the controller. The Gateway and HTTPRoute then express the platform and application routing configuration. DNS and the load balancer provide the network path into the cluster.
 
 ## 1. Configure wildcard DNS
 
-For this lab, the wildcard DNS record points to the Gateway IP:
+For this lab, the wildcard record points to the address observed for the Gateway:
 
 ~~~~text
 *.j2c-lab.intern  172.16.200.67
@@ -72,11 +69,13 @@ Check name resolution:
 $ nslookup demo.j2c-lab.intern
 ~~~~
 
-The returned address should be the Gateway IP. On an on-premises cluster, configure DNS manually if your environment does not manage these records automatically.
+The answer should resolve to the Gateway address. In an on-premises environment, configure the DNS record in your DNS service if the cluster does not manage it.
+
+**Why this matters:** The Gateway listener and HTTPRoute handle traffic after it reaches the cluster. DNS makes the application hostname resolve to the Gateway's network address.
 
 ## 2. Create a test application
 
-Create the application namespace, label it so the Gateway can accept routes from it, and create the test application:
+Create the application namespace, add the label required by the Gateway listener selector, and create the test application:
 
 ~~~~console
 $ oc new-project demo-100
@@ -84,17 +83,21 @@ $ oc label namespace demo-100 gateway-access=true
 $ oc new-app httpd
 ~~~~
 
-Confirm the Service name and port before configuring the route:
+- `oc new-project` creates and selects the application namespace.
+- `oc label` marks the namespace as eligible for route attachment.
+- `oc new-app` creates the test application resources.
+
+Confirm the Service and its port before writing the HTTPRoute:
 
 ~~~~console
 $ oc get services -n demo-100
 ~~~~
 
-The route example below uses Service httpd on port 8080. **Verify that this matches the Service created in your cluster.** If the Service has a different name or port, update the route accordingly.
+The route example uses a Service named `httpd` on port `8080`. **Verify the Service name and port in your cluster.** If they differ, adjust the backend reference to match the Service.
 
-## 3. Create a GatewayClass
+## 3. Create the GatewayClass
 
-Create gateway-class.yaml:
+Create `gateway-class.yaml`:
 
 ~~~~yaml
 apiVersion: gateway.networking.k8s.io/v1
@@ -105,14 +108,14 @@ spec:
   controllerName: openshift.io/gateway-controller/v1
 ~~~~
 
-Apply the resource and inspect its status:
+Apply the manifest and inspect the resource:
 
 ~~~~console
 $ oc apply -f gateway-class.yaml
 $ oc describe gatewayclass external-gateway-class
 ~~~~
 
-During my hands-on setup, the output included:
+The `GatewayClass` associates the Gateway resources in this lab with the OpenShift Gateway API controller. In the recorded hands-on output, the class was accepted:
 
 ~~~~text
 Name:         external-gateway-class
@@ -131,11 +134,17 @@ Status:
     Type:     Accepted
 ~~~~
 
-The controller name shown above is the value required by the OpenShift Ingress Operator in the cited OpenShift documentation.
+Check that the class is accepted before continuing:
 
-## 4. Create a Gateway
+~~~~console
+$ oc get gatewayclass external-gateway-class -o yaml
+~~~~
 
-Create gateway.yaml:
+The cited OpenShift documentation requires the `controllerName` value shown in this manifest for the Ingress Operator to manage the Gateway API resources.
+
+## 4. Create the Gateway
+
+Create `gateway.yaml`:
 
 ~~~~yaml
 apiVersion: gateway.networking.k8s.io/v1
@@ -158,31 +167,34 @@ spec:
               gateway-access: "true"
 ~~~~
 
-The namespace selector allows routes only from namespaces labelled gateway-access=true. Apply the Gateway and check whether it has been programmed and assigned an address:
+The Gateway listener accepts HTTP traffic for hostnames under `*.j2c-lab.intern`. Its namespace selector permits HTTPRoutes only from namespaces carrying the `gateway-access=true` label. This selector is what allows the route in `demo-100` to attach to a Gateway in `openshift-ingress`.
+
+Apply the manifest and inspect the Gateway:
 
 ~~~~console
 $ oc apply -f gateway.yaml
 $ oc get gateway -A
+$ oc describe gateway project-marvel -n openshift-ingress
 ~~~~
 
-My recorded output showed the Gateway receiving 172.16.200.67:
+My recorded output showed the Gateway assigned the address `172.16.200.67` and programmed:
 
 ~~~~text
 NAMESPACE           NAME             CLASS                    ADDRESS         PROGRAMMED   AGE
 openshift-ingress   project-marvel   external-gateway-class   172.16.200.67   True         4m43s
 ~~~~
 
-To inspect the stored configuration:
+Inspect the stored configuration if you need to compare it with the manifest:
 
 ~~~~console
 $ oc get gateway project-marvel -o yaml -n openshift-ingress
 ~~~~
 
-The observed object included the gatewayClassName, wildcard listener hostname, HTTP port 80, and namespace selector from the manifest.
+**Verification:** Confirm that the Gateway reports an address and that its `Programmed` condition is `True`. Address assignment depends on the cluster's load-balancer setup.
 
-## 5. Create an HTTPRoute
+## 5. Create the HTTPRoute
 
-Create httproute.yaml in the application namespace:
+Create `httproute.yaml` in the `demo-100` namespace:
 
 ~~~~yaml
 apiVersion: gateway.networking.k8s.io/v1
@@ -206,6 +218,8 @@ spec:
           port: 8080
 ~~~~
 
+The parent reference points to the Gateway in `openshift-ingress`. The hostname and path match incoming requests, and the backend reference directs matching traffic to the Service in the route's namespace.
+
 Apply the route and inspect its status:
 
 ~~~~console
@@ -228,17 +242,19 @@ Reason:  ResolvedRefs
 Message: All references resolved
 ~~~~
 
-Test the hostname:
+Test application access:
 
 ~~~~console
 $ curl http://test.j2c-lab.intern
 ~~~~
 
-**Expected outcome:** DNS resolves the hostname to the Gateway address, and the request reaches the application Service. A successful route status alone does not confirm that DNS, the backend Service port, and application response are all working.
+**Expected outcome:** DNS resolves the hostname to the Gateway address, the request reaches the listener on port 80, and the route forwards it to the backend Service.
 
-## 6. Optional: Select a MetalLB address pool
+A successful `Accepted` condition confirms the route was accepted by its parent. A successful `ResolvedRefs` condition confirms that referenced resources were resolved. Neither condition alone verifies the full network path or application response.
 
-The following Gateway example adds a MetalLB address-pool annotation through spec.infrastructure.annotations:
+## Optional extension: Select a MetalLB address pool
+
+The following example adds the pool annotation through `spec.infrastructure.annotations`:
 
 ~~~~yaml
 apiVersion: gateway.networking.k8s.io/v1
@@ -264,11 +280,11 @@ spec:
               gateway-access: "true"
 ~~~~
 
-> **Needs environment verification:** This example was marked “Code not tested” in my notes. Confirm that project-marvel-pool exists and that your MetalLB version and OpenShift Gateway implementation propagate and honor this annotation on the Gateway Service. Check the resulting Service and Gateway address before using this configuration.
+> **Needs environment verification:** This configuration was marked “Code not tested” in my notes. Confirm that the pool `project-marvel-pool` exists and that the Gateway implementation propagates the annotation to the Service in a way supported by your MetalLB installation. Inspect the resulting Service and Gateway address before relying on this configuration.
 
-## 7. Optional: Add another Gateway
+## Optional extension: Add another Gateway
 
-A single GatewayClass can be referenced by multiple Gateway resources. This example creates a second Gateway named project-galaxy with a different hostname suffix:
+The same GatewayClass can be referenced by another Gateway. This example uses the separate hostname suffix `*.j2c.intern`:
 
 ~~~~yaml
 apiVersion: gateway.networking.k8s.io/v1
@@ -291,18 +307,18 @@ spec:
               gateway-access: "true"
 ~~~~
 
-Save the manifest as 2-gateway.yaml and apply it:
+Save the manifest as `2-gateway.yaml` and apply it:
 
 ~~~~console
 $ oc apply -f 2-gateway.yaml
 $ oc get gateways -n openshift-ingress
 ~~~~
 
-Use a hostname suffix that resolves to the address assigned to this Gateway.
+Configure DNS for the `j2c.intern` hostname to resolve to the address assigned to this Gateway.
 
-## 8. Optional: Configure HTTP and HTTPS listeners
+## Optional extension: Add an HTTPS listener
 
-This example adds an HTTPS listener using TLS termination:
+This example adds an HTTPS listener with TLS termination:
 
 ~~~~yaml
 apiVersion: gateway.networking.k8s.io/v1
@@ -340,25 +356,54 @@ spec:
               gateway-access: "true"
 ~~~~
 
-> **Prerequisite:** Create the j2c-lab-tls Secret in the Gateway namespace (openshift-ingress) with a certificate valid for the listener hostname. Confirm that the Secret type and certificate meet your OpenShift version's requirements before applying the Gateway.
+Before applying this Gateway configuration, create the `j2c-lab-tls` Secret in `openshift-ingress`. It must contain a certificate valid for the listener hostname and meet the requirements of your OpenShift version.
+
+Verify that the Secret exists:
+
+~~~~console
+$ oc get secret j2c-lab-tls -n openshift-ingress
+~~~~
 
 ## Troubleshooting
 
-- **The Gateway has no address or is not programmed:** Check that the GatewayClass is accepted and that the on-premises load balancer controller is healthy. On-premises Gateway API address assignment depends on a configured load balancer.
-- **The route is not accepted:** Confirm that the HTTPRoute references the correct Gateway name and namespace, and that the route namespace has the gateway-access=true label.
-- **The route references are unresolved:** Confirm that the backend Service exists in demo-100 and that the route's backend name and port match the Service.
-- **The hostname does not resolve:** Check the wildcard DNS record and verify that it points to the address shown by oc get gateway -A.
-- **The route is accepted but requests fail:** Test DNS and the Gateway address separately, then check the Service endpoints and application health.
-- **HTTPS does not come up:** Confirm that the j2c-lab-tls Secret exists in openshift-ingress, contains the correct certificate and key, and covers the requested hostname.
+| Symptom | Checks |
+|---|---|
+| GatewayClass is not accepted | Confirm the controller name is exactly `openshift.io/gateway-controller/v1`; inspect the GatewayClass status conditions and Ingress Operator health. |
+| Gateway has no address or is not programmed | Check the Gateway status and the load-balancer controller. On-premises Gateway address assignment requires a working load balancer. |
+| HTTPRoute is not accepted | Confirm the route references the right Gateway name and namespace, the Gateway listener hostname covers the route hostname, and the route namespace has the `gateway-access=true` label. |
+| References are unresolved | Verify that the backend Service exists in `demo-100` and that its name and port match the HTTPRoute. |
+| Hostname does not resolve | Check the wildcard DNS record and compare its target with the address shown by `oc get gateway -A`. |
+| Route is accepted but requests fail | Check DNS, the Gateway address, Service endpoints, and application health individually. |
+| HTTPS listener is not ready | Confirm the TLS Secret exists in `openshift-ingress`, has the required certificate and key, and covers the requested hostname. |
+
+Useful status checks:
+
+~~~~console
+$ oc get gatewayclass external-gateway-class -o yaml
+$ oc get gateway project-marvel -n openshift-ingress -o yaml
+$ oc get httproute myapp-route -n demo-100 -o yaml
+$ oc get service httpd -n demo-100
+$ oc get endpoints httpd -n demo-100
+~~~~
+
+## Best practices
+
+- Use a namespace label selector to limit which teams or applications can attach routes to a Gateway.
+- Keep listener hostnames aligned with the hostnames used by attached HTTPRoutes.
+- Confirm the backend Service name and port from the live cluster instead of assuming them.
+- Check GatewayClass, Gateway, and HTTPRoute status conditions at each stage before troubleshooting later stages.
+- Keep optional infrastructure configuration, such as MetalLB pool selection, aligned with the cluster's load-balancer implementation.
+- Store TLS material in a Secret in the Gateway namespace and verify the certificate covers the listener hostname.
+- Test DNS resolution and application access after resource status checks; they validate different parts of the request path.
 
 ## Conclusion
 
-This lab demonstrates a dedicated OpenShift Gateway API setup using one GatewayClass, a Gateway in openshift-ingress, and an HTTPRoute in an application namespace. The namespace label controls which application namespaces can attach routes. Validate the Service port, DNS, MetalLB pool behavior, and TLS Secret in your own cluster before using the optional examples.
+This hands-on lab shows how OpenShift Gateway API separates platform-level gateway configuration from application-level routing. The GatewayClass selects the controller, the Gateway defines the listener and allowed route namespaces, and the HTTPRoute maps a hostname and path to a Service. In my lab, the Gateway and HTTPRoute reported accepted status and the Gateway received an address. Confirm the backend port, DNS, load-balancer behavior, and TLS prerequisites in the target cluster before using the optional extensions.
 
 ## Suggested tags
 
-OpenShift, Kubernetes, Gateway API, MetalLB, OpenShift Networking, HTTPRoute, TLS
+OpenShift, Kubernetes, Gateway API, OpenShift Networking, HTTPRoute, MetalLB, TLS
 
 ## SEO description
 
-Configure OpenShift Gateway API for application traffic with GatewayClass, Gateway, HTTPRoute, wildcard DNS, MetalLB, and TLS examples.
+Learn how to expose an OpenShift application with Gateway API. Configure a GatewayClass, a namespace-restricted Gateway, and an HTTPRoute, then verify DNS, backend routing, MetalLB, and TLS prerequisites.
