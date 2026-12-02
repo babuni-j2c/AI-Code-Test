@@ -11,32 +11,35 @@ OpenShift custom dedicated url
 ### prerequisite
 
 ```
-# Wildcard DNS setup for common and multiple application [*.lab-ocp5.pocketinfra.com]
-# Dedicated dns setup deticated project [bank-app.pocketinfra.com]
-
+# Wildcard DNS setup for common and multiple applications [*.lab-ocp5.pocketinfra.com]
+# Dedicated dns setup for dedicated project and single application [bank-app.pocketinfra.com]
+# Dnsmasq | Opssense 
 # Metallb setup and configuration
 # GatawayClass setup
 # Gateway setup
 # HttpRoute setup
-# Connection test 
+# Project creation
+# Test application host
+# Connection test
 ```
 
 ### Technical steps:
 Configure WildCard DNS for the new Gateway IP which is for your new custom domain
 
 ```
-*.lab-ocp5.pocketinfra.com 172.16.200.67
-
-$ nslookup test-app.lab-ocp5.pocketinfra.com 
+*.lab-ocp5.pocketinfra.com > 172.16.200.10
 ```
-### Create a test application on the project-marvel project
-
 ```
-$ oc new-project project-marvel
-$ oc label namespace project-marvel gateway-access=true
-$ oc new-app --name test-app httpd
+root@terminal:~# nslookup test-app.lab-ocp5.pocketinfra.com
+Server:		10.10.10.1
+Address:	10.10.10.1#53
 
+Name:	test-app.lab-ocp5.pocketinfra.com
+Address: 172.16.200.10
+
+root@terminal:~# 
 ```
+
 
 ### Create a Dedicated GatewayClass 
 
@@ -232,6 +235,14 @@ Events:           <none>
 $
 ```
 
+### Create a test application on the project-marvel project
+
+```
+$ oc new-project project-marvel
+$ oc label namespace project-marvel gateway-access=true
+$ oc new-app --name test-app httpd
+
+```
 ```
 $ curl test-app.pocketinfra.com
 ```
