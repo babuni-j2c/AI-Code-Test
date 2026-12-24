@@ -38,10 +38,10 @@ metadata:
   name: egress-external-db
 spec:
   egressIPs:
-  - 10.0.1.100
+  - 172.16.200.10
   namespaceSelector:
     matchLabels:
-      egress: external-db
+      allow: external-db
 ```
 
 ## Labeling the Namespace
@@ -49,10 +49,10 @@ spec:
 Label the target namespace to match the namespaceSelector field of the EgressIP resource:
 
 ```
-$ oc label namespace project-name egress=external-db
+$ oc label namespace project-name allow=external-db
 ```
 
-All pods in the project-name namespace now use the 10.0.1.100 egress IP address as their source IP address when
+All pods in the project-name namespace now use the 172.16.200.10 egress IP address as their source IP address when
 sending traffic to external destinations.
 
 ## Verifying the EgressIP Resource Assignment
@@ -60,18 +60,17 @@ sending traffic to external destinations.
 ```
 $ oc get egressip egress-external-db
 
-NAME EGRESSIPS ASSIGNED NODE ASSIGNED EGRESSIPS
-egress-external-db 10.0.1.100 worker01 10.0.1.100
+NAME                 EGRESSIPS       ASSIGNED NODE      ASSIGNED EGRESSIPS
+egress-external-db   172.16.200.10   ns-test-worker-1   172.16.200.10
 ```
 
 
 ## Pratical
 
-https://github.com/babuni-j2c/RH-OpenShift/blob/main/OpenShift/OCP-Egress-configuration.md
-
--> Install and configure a httpd application on bastion or other node (curl 10.10.10.105:8080)
+-> Install and configure a httpd/db application on bastion or other node (curl 10.10.10.105:8080) and test the connectivity 
 
 
+**Labeling the Namespace**
 ```
 $ oc get nodes -l node-role.kubernetes.io/worker
 
@@ -80,61 +79,51 @@ $ oc label node worker02 k8s.ovn.org/egress-assignable=""
 $ oc label node worker03 k8s.ovn.org/egress-assignable=""
 ```
 
+**Create & Lable the Egress test project**
 ```
 $ oc new-project egress-test
 
-$ oc lable project egress-connection egress-connection=allow
+$ oc label project egress-test allow=external-db
 ```
 
+**Apply the EgressIP configuration**
 ```
 $ vi egress-test.yaml
 
 apiVersion: k8s.ovn.org/v1
 kind: EgressIP
 metadata:
-  name: egressips-prod
+  name: egress-external-db
 spec:
   egressIPs:
-  - 10.10.10.125
+  - 172.168.200.10
   namespaceSelector:
     matchLabels:
-      egress-connection: allow
+      allow: external-db
 ```
 
 ```
-[root@service egress-test]# oc get egressips
-NAME          EGRESSIPS    ASSIGNED NODE   ASSIGNED EGRESSIPS
-egress-test   10.10.10.125   sno-worker-0    10.10.10.12
-
-[root@service egress-test]# oc get egressips
-NAME          EGRESSIPS    ASSIGNED NODE   ASSIGNED EGRESSIPS
-egress-test   10.10.10.12   sno-worker-1    10.10.10.12
-```
+$ oc get egressips.k8s.ovn.org 
+NAME                 EGRESSIPS       ASSIGNED NODE      ASSIGNED EGRESSIPS
+egress-external-db   172.16.200.10   ns-test-worker-1   172.16.200.10
+$
 
 ```
-$ oc rsh po
-$ curl 10.10.10.105:8080
 
-$ oc exec -it db-client -- curl -s http://10.10.10.105:8080
+**Test the Application Connectivity**
 
-Source IP: 10.10.10.125 [Egress IP]
+**Before Egress applied**
+
+**After Egress applied**
+```
 ```
 
-```
- $ cat /var/log/httpd/access_log [from bastion host]
 
-[root@lb httpd]# cat access_log
-10.91.2.100 - - [22/Jul/2024:10:57:14 +0200] "GET / HTTP/1.1" 200 50 "-" "curl/7.76.1"
-10.91.2.21 - - [22/Jul/2024:10:59:16 +0200] "GET / HTTP/1.1" 200 50 "-" "curl/7.61.1"
-10.91.2.21 - - [22/Jul/2024:11:13:10 +0200] "GET / HTTP/1.1" 200 50 "-" "curl/7.61.1"
-10.91.2.21 - - [22/Jul/2024:11:20:49 +0200] "GET / HTTP/1.1" 200 50 "-" "curl/7.61.1"
-10.91.2.21 - - [22/Jul/2024:11:21:00 +0200] "GET / HTTP/1.1" 200 50 "-" "curl/7.61.1"
-10.91.2.99 - - [22/Jul/2024:11:21:40 +0200] "GET / HTTP/1.1" 200 50 "-" "curl/7.61.1"
-10.91.2.99 - - [22/Jul/2024:11:29:20 +0200] "GET / HTTP/1.1" 200 50 "-" "curl/7.61.1"
-10.91.2.99 - - [22/Jul/2024:11:29:36 +0200] "GET / HTTP/1.1" 200 50 "-" "curl/7.61.1"
-10.91.2.99 - - [22/Jul/2024:11:47:12 +0200] "GET / HTTP/1.1" 200 50 "-" "curl/7.61.1"
 
-```
+
+
+
+
 
 
 ## Egress Firewall
