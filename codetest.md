@@ -43,13 +43,6 @@ flowchart LR
     NODE1 -->|"Source IP: 172.16.200.10"| EXT["External service<br/>10.10.10.105:8080"]
 ```
 
-**Architecture notes:**
-
-- The namespace selector determines which namespaces are selected by the EgressIP resource.
-- The `k8s.ovn.org/egress-assignable` label identifies nodes eligible to host an EgressIP.
-- In the example output, `172.16.200.10` is assigned to `ns-test-worker-1`. The diagram uses generic worker-node labels for readability.
-- The external service should observe `172.16.200.10` as the source IP for matching traffic, as shown in the lab log.
-- The address is assigned to an eligible node; it is not an address configured inside the application pod.
 
 ### 2. EgressFirewall architecture
 
@@ -69,12 +62,6 @@ flowchart LR
     OVN -. "Other IPv4 destinations denied" .-> DENY["Traffic blocked"]
 ```
 
-**Important distinction:**
-
-- **EgressIP** determines the source IP address used for selected outbound traffic.
-- **EgressFirewall** controls which destinations are permitted.
-- They solve different problems and can be used together. The diagrams describe their logical roles; they do not claim a specific internal packet-processing order.
-- The example catch-all rule is IPv4-only (`0.0.0.0/0`). Validate IPv6 handling separately if IPv6 is enabled in your cluster.
 
 ## 1. EgressIP
 
