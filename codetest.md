@@ -17,7 +17,7 @@ PocketInfra provides hands-on infrastructure lab environments for practical lear
 
 ## <https://www.pocketinfra.com>
 
-[Explore PocketInfra labs](https://www.hub.pocketinfra.com/).
+[Explore PocketInfra labs](https://hub.pocketinfra.com/).
 
 ## Network architecture and traffic flow
 
