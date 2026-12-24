@@ -104,7 +104,7 @@ egress-external-db   172.16.200.10   ns-test-worker-1   172.16.200.10
 $
 
 ```
-**Create & Lable the Egress test project**
+**Create & Label the Egress test project**
 ```
 $ oc new-project egress-test
 
@@ -132,7 +132,7 @@ $ oc rsh db-client-5685c658b8-hzj75  curl 10.10.10.105:8080
 
 ```
 
-**Check the Application logs from the BationHost or where the DB/Application is hosted**<br>
+**Check the Application logs from the BastionHost or where the DB/Application is hosted**<br>
 
 You can see the logs having the IP address is for your OpenShift Node Ip address where is your application is running on your current Node. The IP will get change if the pods recreated on any other node of the cluster.
 ```
@@ -232,7 +232,7 @@ spec:
 $oc apply -f egress-firewall.yaml
 egressfirewall.k8s.ovn.org/default created
 
-$ oc get egressfirewall -n example-app
+$ oc get egressfirewall -n egress-test
 NAME EGRESSFIREWALL STATUS
 default EgressFirewall Rules applied
 ```
