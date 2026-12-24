@@ -155,6 +155,7 @@ $
 ```
 $ oc rsh db-client-5685c658b8-hzj75  curl 10.10.10.105:8080
 ```
+```
 [root@service ~]# podman logs -f d9989d28875a
 10.10.10.110 - - [24/Dec/2026:16:27:20 +0000] "GET / HTTP/1.1" 200 85767 "-" "curl/8.12.1"
 192.168.200.2 - - [24/Dec/2026:16:27:35 +0000] "GET / HTTP/1.1" 200 85767 "-" "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
