@@ -93,6 +93,7 @@ The endpoint used in my lab was:
 
 ```text
 10.10.10.105:8080
+curl http://10.10.10.105:8080
 ```
 
 ### 3.3 Label the eligible nodes
