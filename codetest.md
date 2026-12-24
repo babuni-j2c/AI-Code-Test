@@ -80,7 +80,6 @@ Before configuring EgressIP, check the following:
 - The intended egress IP address is reserved for this purpose and does not conflict with another device.
 - The address is valid for the relevant node network, and the upstream network is configured according to the requirements of your cluster networking implementation.
 
-> **Technical verification required:** Confirm the EgressIP network requirements for the exact OpenShift release and OVN-Kubernetes configuration in your environment. Do not select an address solely because it appears to be unused in the cluster.
 
 ### 1.1 Mark eligible nodes as egress-assignable
 
