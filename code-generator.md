@@ -20,9 +20,9 @@ requirements while maintaining the flexibility and scalability of a dynamic cont
 To configure an egress IP address, label eligible nodes, create the EgressIP resource, and label the target namespace.
 
 ```
-$ oc label node worker01 k8s.ovn.org/egress-assignable=""
-$ oc label node worker02 k8s.ovn.org/egress-assignable=""
-$ oc label node worker03 k8s.ovn.org/egress-assignable=""
+$ oc label node ns-test-worker-1 k8s.ovn.org/egress-assignable=""
+$ oc label node ns-test-worker-2 k8s.ovn.org/egress-assignable=""
+$ oc label node ns-test-worker-2 k8s.ovn.org/egress-assignable=""
 ```
 
 ## Creating the EgressIP Resource
