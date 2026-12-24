@@ -12,7 +12,12 @@ OpenShift provides two resources that help address these requirements:
 This article covers both resources and documents the configuration and connectivity tests I performed in my lab. The examples use the addresses, node names, project names, and command output from that environment.
 
 # About PocketInfra
-PocketInfra provides hands-on infrastructure lab environments for practical learning. This OpenShift Egress exercise is available in the PocketInfra lab, where users can work through the setup and test application connectivity.
+
+PocketInfra provides hands-on infrastructure lab environments for practical learning. This OpenShift Gateway API exercise is available in the PocketInfra lab, where users can work through the setup and test application connectivity.
+
+## <https://www.pocketinfra.com>
+
+[Explore PocketInfra labs](https://www.hub.pocketinfra.com/).
 
 ## Network architecture and traffic flow
 
