@@ -28,7 +28,7 @@ $ oc label node worker03 k8s.ovn.org/egress-assignable=""
 ## Creating the EgressIP Resource
 
 The EgressIP custom resource defines the egress IP addresses and the namespaces that use the addresses. The
-following example configures an egress IP address of 10.0.1.100 for all pods in namespaces with the label egress=external-db
+following example configures an egress IP address of 172.16.200.10 for all pods in namespaces with the label egress=external-db
 
 
 ```
