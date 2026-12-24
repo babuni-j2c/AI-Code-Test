@@ -11,6 +11,99 @@ OpenShift provides two resources that help address these requirements:
 
 This article covers both resources and documents the configuration and connectivity tests I performed in my lab. The examples use the addresses, node names, project names, and command output from that environment.
 
+## Network architecture and traffic flow
+
+The diagrams below show the logical traffic path for the lab examples. They are conceptual views of the configuration, not a packet-level representation of every OVN-Kubernetes implementation detail.
+
+### 1. EgressIP architecture
+
+In this lab, the application pod runs in the `egress-test` namespace. The namespace label matches the EgressIP resource selector, and the configured address `172.16.200.10` is assigned to an eligible node. Matching outbound traffic uses that EgressIP as its source address when it reaches the external service.
+
+```mermaid
+flowchart LR
+    subgraph OCP["OpenShift cluster"]
+        subgraph NS["Namespace: egress-test"]
+            POD["Application pod<br/>db-client"]
+            LABEL["Namespace label<br/>allow=external-db"]
+        end
+        EIP["EgressIP resource<br/>egress-external-db<br/>172.16.200.10"]
+        subgraph NODES["Eligible nodes"]
+            NODE1["Worker node 1<br/>EgressIP assigned"]
+            NODE2["Worker node 2<br/>Eligible for assignment"]
+            NODE3["Worker node 3<br/>Eligible for assignment"]
+        end
+        OVN["OVN-Kubernetes<br/>egress handling"]
+        POD --> OVN
+        LABEL -. matches selector .-> EIP
+        EIP --> NODE1
+        NODE1 -. assignment can move<br/>when conditions require .-> NODE2
+        NODE1 -. eligible alternative .-> NODE3
+        OVN --> NODE1
+    end
+    NODE1 -->|"Source IP: 172.16.200.10"| EXT["External service<br/>10.10.10.105:8080"]
+```
+
+**Architecture notes:**
+
+- The namespace selector determines which namespaces are selected by the EgressIP resource.
+- The `k8s.ovn.org/egress-assignable` label identifies nodes eligible to host an EgressIP.
+- In the example output, `172.16.200.10` is assigned to `ns-test-worker-1`. The diagram uses generic worker-node labels for readability.
+- The external service should observe `172.16.200.10` as the source IP for matching traffic, as shown in the lab log.
+- The address is assigned to an eligible node; it is not an address configured inside the application pod.
+
+### 2. EgressIP traffic flow
+
+The following sequence summarizes the logical flow for a request from a selected namespace:
+
+```mermaid
+flowchart TD
+    A["Application pod sends request"] --> B["Pod belongs to egress-test namespace"]
+    B --> C{"Does namespace match<br/>allow=external-db?"}
+    C -- "No" --> D["Request follows normal cluster egress path"]
+    C -- "Yes" --> E["EgressIP resource selects namespace traffic"]
+    E --> F["OVN-Kubernetes applies EgressIP handling"]
+    F --> G["Traffic exits using assigned EgressIP<br/>172.16.200.10"]
+    G --> H["External service<br/>10.10.10.105:8080"]
+    H --> I["Service log records source IP<br/>172.16.200.10"]
+```
+
+The key validation point is the source address recorded by the external service. In my test, the log entries after applying EgressIP showed `172.16.200.10`.
+
+### 3. EgressFirewall architecture and decision flow
+
+EgressFirewall controls which external destinations are allowed for pods in the namespace where the resource is created. In the example below, traffic to `google.com`, `pocketinfra.com`, and `10.10.10.105/32` matches Allow rules. Other IPv4 destinations match the final catch-all Deny rule.
+
+```mermaid
+flowchart LR
+    subgraph OCP["OpenShift cluster"]
+        POD["Pod in namespace<br/>egress-test"]
+        EF["EgressFirewall resource<br/>name: default"]
+        OVN["OVN-Kubernetes<br/>egress policy enforcement"]
+        POD --> EF --> OVN
+    end
+    OVN -->|"Allowed: google.com"| GOOGLE["google.com:443"]
+    OVN -->|"Allowed: pocketinfra.com"| POCKET["pocketinfra.com:443"]
+    OVN -->|"Allowed: 10.10.10.105/32"| TEST["10.10.10.105"]
+    OVN -. "Other IPv4 destinations denied" .-> DENY["Traffic blocked"]
+```
+
+```mermaid
+flowchart TD
+    A["Pod initiates outbound connection"] --> B["EgressFirewall rules are evaluated in order"]
+    B --> C{"Matches an Allow rule?"}
+    C -- "Yes" --> D["Connection is permitted by EgressFirewall"]
+    C -- "No" --> E{"Matches catch-all Deny rule?"}
+    E -- "Yes" --> F["Connection is denied"]
+    E -- "No" --> G["No matching rule in this example"]
+```
+
+**Important distinction:**
+
+- **EgressIP** determines the source IP address used for selected outbound traffic.
+- **EgressFirewall** controls which destinations are permitted.
+- They solve different problems and can be used together. The diagrams describe their logical roles; they do not claim a specific internal packet-processing order.
+- The example catch-all rule is IPv4-only (`0.0.0.0/0`). Validate IPv6 handling separately if IPv6 is enabled in your cluster.
+
 ## 1. EgressIP
 
 ### Why use EgressIP?
