@@ -1,7 +1,9 @@
 ## OpenShift Egress Networking
-**-> Egress IP**
-**-> Egress Route**
+**-> Egress IP** <br>
+**-> Egress Firewall** <br>
 
+
+## Egress IP
 ## Controlling Source IP Addresses for External Access with an EgressIP Resource
 
 In enterprise environments, external services such as legacy databases or third-party APIs
@@ -132,5 +134,113 @@ Source IP: 10.10.10.125 [Egress IP]
 10.91.2.99 - - [22/Jul/2024:11:29:36 +0200] "GET / HTTP/1.1" 200 50 "-" "curl/7.61.1"
 10.91.2.99 - - [22/Jul/2024:11:47:12 +0200] "GET / HTTP/1.1" 200 50 "-" "curl/7.61.1"
 
+```
+
+
+## Egress Firewall
+
+## Controlling Pod Egress by Using the EgressFirewall Resource
+Restrict outbound traffic from projects, based on project DNS names or CIDR blocks, by using the
+EgressFirewall resources.<BR>
+
+Security in a multitenant RHOCP cluster requires strict controls over network traffic. Standard Kubernetes network
+policies primarily control traffic between pods in the cluster. However, you must also manage outbound traffic that
+leaves the cluster. Organizations often run applications in cluster namespaces that must not connect to the public
+internet, to prevent data exfiltration. You can restrict this outbound traffic by using the EgressFirewall resource.
+
+## The EgressFirewall Resource
+
+The OVN-Kubernetes CNI plug-in in RHOCP provides the EgressFirewall resource. The EgressFirewall custom
+resource (CR) restricts outbound traffic that leaves the OpenShift cluster at the project, or namespace, level. You can
+use an egress firewall to limit the external hosts that some or all pods can access from within a project.
+
+## Key Constraints of Egress Firewalls
+
+- You cannot create multiple egress firewalls in one namespace; if you need to change rules, you must edit the existing default object.<br>
+- **The name of the EgressFirewall object must be default.** <br>
+- The rules for the default egress firewall apply to all pods within the specified namespace.<br>
+- You can define a maximum of 8,000 rules in a single EgressFirewall object.<br>
+- Egress firewall rules do not govern traffic that passes through OpenShift Routers.<br>
+- Users with permission to create a route CR object can potentially bypass egress firewall rules if the route points to a forbidden destination.<br>
 
 ```
+apiVersion: k8s.ovn.org/v1
+kind: EgressFirewall
+metadata:
+  name: default
+  namespace: egress-firewall-test
+spec:
+  egress:
+  - type: Allow
+    to:
+      dnsName: api.example.com
+  - type: Allow
+    to:
+      dnsName: google.com
+  - type: Deny
+    to:
+      cidrSelector: 0.0.0.0/0
+```
+
+```
+$oc apply -f egress-firewall.yaml
+egressfirewall.k8s.ovn.org/default created
+
+$ oc get egressfirewall -n example-app
+NAME EGRESSFIREWALL STATUS
+default EgressFirewall Rules applied
+```
+
+```
+$ oc describe egressfirewall -n example-app
+
+Name: default
+Namespace: example-app
+Labels: <none>
+Annotations: <none>
+API Version: k8s.ovn.org/v1
+Kind: EgressFirewall
+Metadata:
+Creation Timestamp: 2026-05-08T20:16:27Z
+Generation: 1
+Resource Version: 1345202
+UID: 853799e6-829b-4adf-b762-30f5b51081a1
+Spec:
+Egress:
+To:
+Dns Name: api.example.com
+Type: Allow
+To:
+Dns Name: google.com
+Type: Allow
+To:
+Cidr Selector: 0.0.0.0/0
+Type: Deny
+Status:
+Messages:
+master01: EgressFirewall Rules applied
+master02: EgressFirewall Rules applied
+master03: EgressFirewall Rules applied
+Status: EgressFirewall Rules applied
+Events: <none>
+```
+**Note:**<br>
+
+If your egress firewall includes a deny rule for the 0.0.0.0/0 address range, then the rule blocks access to all
+unmatched traffic, including the OpenShift API servers. You must add allow rules for the OpenShift API server
+endpoints to maintain the necessary cluster communication.
+
+
+## Test the connectivity 
+```
+$ oc new-project egress-firewall-test
+$ oc apply -f the egress-firewall.yaml
+
+$ oc new-app nginx
+
+$ oc rsh nginx-po
+  - curl -v telnet://google.com:443 [connected]
+
+$ oc exec -it -n egress-firewall-test nginx -- curl --connect-timeout 5 redhat.com [not connected]
+```
+
