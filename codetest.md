@@ -452,7 +452,6 @@ In this test, the output did not reach the `Connected to` message before I stopp
 
 **Expected outcome:** Connections to destinations matched by an Allow rule should be permitted. Traffic matching the final Deny rule should be blocked.
 
-> **Testing note:** A connection that remains pending is not, by itself, conclusive proof that EgressFirewall blocked it. Repeat the test with an appropriate timeout and check the client result and relevant network logs. Also verify DNS resolution separately, because a DNS failure and an egress policy drop can look similar from the client side.
 
 ## 5. Troubleshooting checklist
 
