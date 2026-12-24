@@ -67,7 +67,7 @@ egress-external-db   172.16.200.10   ns-test-worker-1   172.16.200.10
 **(Note: the egress Ip will available/assign only one node at a time. if that node got rebooted then the ip will move to other nodes)**
 
 
-## Pratical
+## Practical
 
 -> Install and configure a httpd/db application on bastion or other node (curl 10.10.10.105:8080) and test the connectivity 
 
