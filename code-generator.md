@@ -284,6 +284,7 @@ $ oc apply -f the egress-firewall.yaml
 
 ```
 $ oc rsh db-client-5685c658b8-4kfnz 
+
 sh-4.4$ curl -v telnet://google.com:443
 * Rebuilt URL to: telnet://google.com:443/
 *   Trying 142.250.145.102...
