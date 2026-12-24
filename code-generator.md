@@ -79,13 +79,6 @@ $ oc label node ns-test-worker-2 k8s.ovn.org/egress-assignable=""
 $ oc label node ns-test-worker-3 k8s.ovn.org/egress-assignable=""
 ```
 
-**Create & Lable the Egress test project**
-```
-$ oc new-project egress-test
-
-$ oc label project egress-test allow=external-db
-```
-
 **Apply the EgressIP configuration**
 ```
 $ vi egress-test.yaml
@@ -101,6 +94,14 @@ spec:
     matchLabels:
       allow: external-db
 ```
+
+**Create & Lable the Egress test project**
+```
+$ oc new-project egress-test
+
+$ oc label project egress-test allow=external-db
+```
+
 
 ```
 $ oc get egressips.k8s.ovn.org 
