@@ -64,6 +64,8 @@ NAME                 EGRESSIPS       ASSIGNED NODE      ASSIGNED EGRESSIPS
 egress-external-db   172.16.200.10   ns-test-worker-1   172.16.200.10
 ```
 
+**(Note: the egress Ip will available/assign only one node at a time. if that node got rebooted then the ip will move to other nodes)**
+
 
 ## Pratical
 
