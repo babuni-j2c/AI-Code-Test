@@ -214,18 +214,18 @@ apiVersion: k8s.ovn.org/v1
 kind: EgressFirewall
 metadata:
   name: default
-  namespace: egress-firewall-test
+  namespace: egress-test
 spec:
   egress:
   - type: Allow
     to:
-      dnsName: api.example.com
+      dnsName: google.com
   - type: Allow
     to:
-      dnsName: google.com
+      dnsName: pocketinfra.com
   - type: Deny
     to:
-      cidrSelector: 0.0.0.0/0
+      dnsName: redhat.com
 ```
 
 ```
