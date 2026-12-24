@@ -22,7 +22,7 @@ To configure an egress IP address, label eligible nodes, create the EgressIP res
 ```
 $ oc label node ns-test-worker-1 k8s.ovn.org/egress-assignable=""
 $ oc label node ns-test-worker-2 k8s.ovn.org/egress-assignable=""
-$ oc label node ns-test-worker-2 k8s.ovn.org/egress-assignable=""
+$ oc label node ns-test-worker-3 k8s.ovn.org/egress-assignable=""
 ```
 
 ## Creating the EgressIP Resource
