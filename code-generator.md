@@ -225,7 +225,7 @@ spec:
       dnsName: pocketinfra.com
   - type: Deny
     to:
-      dnsName: redhat.com
+      cidrSelector: 0.0.0.0/0
 ```
 
 ```
@@ -259,7 +259,7 @@ Spec:
       Dns Name:  pocketinfra.com
     Type:        Allow
     To:
-      Dns Name:  redhat.com
+      cidrSelector: 0.0.0.0/0
     Type:        Deny
 Status:
   Messages:
