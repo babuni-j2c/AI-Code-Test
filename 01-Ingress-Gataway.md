@@ -1,385 +1,130 @@
-# Expose OpenShift Applications Through a Dedicated Gateway and Custom Domain
+## Controlling Source IP Addresses for External Access with an EgressIP Resource
 
-## Introduction
+In enterprise environments, external services such as legacy databases or third-party APIs
+often enforce strict firewall rules that allow connections only from specific, known IP addresses. When multiple pods
+across different nodes need to access these services, it becomes critical to ensure that traffic originates from a
+consistent source IP address for security and compliance.<br>
 
-This hands-on guide shows how to publish an OpenShift application through a dedicated Gateway API Gateway and a custom hostname. It uses MetalLB to provide a Gateway address and a DNS wildcard for application hostnames.
+Red Hat OpenShift addresses this challenge with the EgressIP resource, which assigns a dedicated source IP address
+to egress traffic from specific namespaces. This capability enables organizations to satisfy external firewall
+requirements while maintaining the flexibility and scalability of a dynamic container platform.
 
-The example uses a Gateway named `project-marvel` in `openshift-ingress`, an application namespace named `project-marvel`, and an HTTPRoute named `myapp-route`. The test hostname is `test-app.lab-ocp5.pocketinfra.com`, and the observed Gateway address is `172.16.200.10`.
+## Configuring Egress IP Addresses
 
-This approach gives the application a custom hostname and a dedicated Gateway address instead of using the cluster's default application hostname. The Gateway API controller and resources are still managed through OpenShift's Ingress Operator.
+To configure an egress IP address, label eligible nodes, create the EgressIP resource, and label the target namespace.
 
-## About PocketInfra
-
-PocketInfra provides hands-on infrastructure lab environments for practical learning. This OpenShift Gateway API exercise is available in the PocketInfra lab, where users can work through the setup and test application connectivity.
-
-[Explore PocketInfra labs](https://www.pocketinfra.com/).
-
-
-## Hostname patterns in this lab
-
-| Use | Example |
-|---|---|
-| Existing OpenShift default application domain | `*.apps.ocp-ns-test.pocketinfra.com` |
-| Custom wildcard domain for multiple applications | `*.lab-ocp5.pocketinfra.com` |
-| Example application hostname under the wildcard | `hospital.lab-ocp5.pocketinfra.com` |
-| Example dedicated hostname for one application | `bank-app.pocketinfra.com` |
-
-The procedure below configures the custom wildcard domain and the `test-app.lab-ocp5.pocketinfra.com` hostname. The hospital and bank hostnames illustrate naming patterns; they are not separately configured in this procedure.
-
-## Prerequisites
-
-- An OpenShift version that supports the Gateway API resources and controller used in this guide. Check the [OpenShift Gateway API documentation](https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/ingress_and_load_balancing/configuring-gateway-api) for requirements specific to your cluster version.
-- The OpenShift CLI (`oc`) installed and connected to the intended cluster.
-- Cluster-admin permissions for the GatewayClass and resources in `openshift-ingress`.
-- MetalLB installed and configured with an IPAddressPool that includes an unused address for the Gateway.
-- An L2Advertisement configured to advertise the selected IPAddressPool in the lab network.
-- A DNS server or service, such as dnsmasq or OPNsense, where you can configure the wildcard record.
-- Permission to create the application namespace, label it, and deploy an application.
-- `curl` and `nslookup` available for client-side checks.
-
-> **Address planning:** Confirm that `172.16.200.10` is reserved for this lab, is not already in use, and is included in the intended MetalLB pool.
-
-## Architecture and connection flow
-
-The diagram below separates control-plane configuration from the external network and application request path.
-
-```mermaid
-flowchart LR
-  subgraph ControlPlane["OpenShift control plane"]
-    GC["GatewayClass<br/>external-gateway-class"]
-    IO["Ingress Operator<br/>Gateway API controller"]
-    GW["Gateway<br/>project-marvel<br/>openshift-ingress"]
-    GC -->|"selects controller"| IO
-    IO -.->|"manages Gateway API"| GW
-  end
-
-  subgraph MetalLB["MetalLB address advertisement"]
-    Pool["IPAddressPool<br/>ipaddresspool-gateway<br/>172.16.200.10/32"]
-    L2["L2Advertisement<br/>advertises selected pool"]
-    VIP["Gateway Service VIP<br/>172.16.200.10"]
-    Pool -->|"allocates address"| VIP
-    L2 -->|"announces address"| VIP
-  end
-
-  subgraph AppNamespace["Application namespace: project-marvel"]
-    Label["Namespace label<br/>gateway-access=true"]
-    Route["HTTPRoute<br/>myapp-route"]
-    Svc["Service<br/>test-httpd :8080"]
-    Pod["Application Pod(s)"]
-    Label -.->|"allows route attachment"| GW
-    Route -->|"backendRef"| Svc
-    Svc --> Pod
-  end
-
-  Client["External client"]
-  DNS["Wildcard DNS<br/>test-app.lab-ocp5.pocketinfra.com"]
-  Client -->|"DNS lookup"| DNS
-  DNS -->|"A record: 172.16.200.10"| Client
-  Client -->|"HTTP :80"| VIP
-  VIP --> GW
-  GW -->|"hostname + path match"| Route
-
-  classDef client fill:#DDF7F4,stroke:#1CA6A0,color:#153B43,stroke-width:2px;
-  classDef dns fill:#FFF2CF,stroke:#D8A544,color:#523F1C,stroke-width:2px;
-  classDef platform fill:#E8E2FF,stroke:#8871D5,color:#35295C,stroke-width:2px;
-  classDef network fill:#E2F3FF,stroke:#4D9BD0,color:#183E59,stroke-width:2px;
-  classDef app fill:#FFE8D6,stroke:#DE8950,color:#56351F,stroke-width:2px;
-  class Client client;
-  class DNS dns;
-  class GC,IO,GW platform;
-  class Pool,L2,VIP network;
-  class Label,Route,Svc,Pod app;
+```
+$ oc label node worker01 k8s.ovn.org/egress-assignable=""
+$ oc label node worker02 k8s.ovn.org/egress-assignable=""
+$ oc label node worker03 k8s.ovn.org/egress-assignable=""
 ```
 
-The animated isometric view shows the same path with moving traffic markers. Open the [editable Draw.io source](assets/openshift-gateway-network-flow.drawio) to adjust the diagram; the animated preview is included below.
+## Creating the EgressIP Resource
 
-![Animated isometric diagram showing DNS resolution, MetalLB address allocation, Gateway listener, HTTPRoute, Service, and application traffic flow](assets/pocketinfra-gateway-architecture.svg)
+The EgressIP custom resource defines the egress IP addresses and the namespaces that use the addresses. The
+following example configures an egress IP address of 10.0.1.100 for all pods in namespaces with the label egress=external-db
 
-### What each component does
 
-- **GatewayClass:** Selects the Gateway API controller. In this example, the OpenShift-specific controller name is `openshift.io/gateway-controller/v1`.
-- **OpenShift Ingress Operator:** Manages the Gateway API controller and related OpenShift Gateway resources.
-- **IPAddressPool:** Defines which IP addresses MetalLB can assign. The recorded pool contains `172.16.200.10/32`.
-- **L2Advertisement:** Associates the pool with MetalLB Layer 2 advertisement so the assigned address can be announced on the network.
-- **Gateway:** Defines the listener hostname, protocol, port, and route attachment policy. Here it listens for HTTP on port 80 in `openshift-ingress`.
-- **Namespace label:** Marks the application namespace as eligible for route attachment. The listener selector matches `gateway-access=true`.
-- **HTTPRoute:** Matches the application hostname and path, attaches to the Gateway, and forwards matching requests to the backend Service.
-- **Service:** Provides the in-cluster endpoint for the application. The HTTPRoute references Service `test-httpd` on port `8080`.
-
-### Request flow
-
-1. The client resolves `test-app.lab-ocp5.pocketinfra.com` through DNS.
-2. DNS returns the Gateway address, `172.16.200.10`.
-3. MetalLB allocates the address from the selected pool and advertises it through the configured L2Advertisement.
-4. The client sends HTTP traffic to the Gateway address on port 80.
-5. The Gateway listener accepts the hostname. The namespace selector allows the HTTPRoute in `project-marvel` to attach.
-6. The HTTPRoute matches the request path and forwards it to `test-httpd:8080`.
-7. The Service directs traffic to its application endpoints.
-
-## 1. Configure and verify wildcard DNS
-
-Create a wildcard DNS A record for the custom application domain:
-
-~~~~dns
-*.lab-ocp5.pocketinfra.com  A  172.16.200.10
-~~~~
-
-Query a hostname that will be used by the application:
-
-~~~~console
-root@terminal:~# nslookup test-app.lab-ocp5.pocketinfra.com
-Server:         10.10.10.1
-Address:        10.10.10.1#53
-
-Name:   test-app.lab-ocp5.pocketinfra.com
-Address: 172.16.200.10
-~~~~
-
-**Why this matters:** DNS maps the application hostname to the Gateway address. The Gateway listener and HTTPRoute then decide how requests for that hostname are handled.
-
-**Verify:** The `Address` returned by `nslookup` should match the Gateway address shown later by `oc get gateway -A`.
-
-## 2. Verify the MetalLB address pool and advertisement
-
-The lab output shows an IPAddressPool named `ipaddresspool-gateway` in `metallb-system`:
-
-~~~~console
-root@terminal:~# oc get ipaddresspools.metallb.io/ipaddresspool-gateway -n metallb-system
-NAME                    AUTO ASSIGN   AVOID BUGGY IPS   ADDRESSES
-ipaddresspool-gateway   true          false             ["172.16.200.10/32"]
-~~~~
-
-The recorded L2Advertisement output lists the pools it selects:
-
-~~~~console
-root@terminal:~# oc get l2advertisements.metallb.io -n metallb-system
-NAME               IPADDRESSPOOLS                                IPADDRESSPOOL SELECTORS   INTERFACES
-l2-advertisement   ["ip-address-pool","ipaddresspool-gateway"]
-~~~~
-
-The IPAddressPool supplies the address range for MetalLB. The L2Advertisement controls which selected pool addresses MetalLB announces on the network. The recorded output shows `ipaddresspool-gateway` in the advertisement's pool list.
-
-**Verify:** Make sure the pool name used by the Gateway annotation exactly matches the IPAddressPool name. MetalLB's [configuration guide](https://metallb.io/configuration/) describes how pools and L2 advertisements work together.
-
-## 3. Create and verify the GatewayClass
-
-Create `gateway-class.yaml`:
-
-~~~~yaml
-apiVersion: gateway.networking.k8s.io/v1
-kind: GatewayClass
+```
+apiVersion: k8s.ovn.org/v1
+kind: EgressIP
 metadata:
-  name: external-gateway-class
+  name: egress-external-db
 spec:
-  controllerName: openshift.io/gateway-controller/v1
-~~~~
+  egressIPs:
+  - 10.0.1.100
+  namespaceSelector:
+    matchLabels:
+      egress: external-db
+```
 
-Apply the manifest:
+## Labeling the Namespace
 
-~~~~console
-$ oc apply -f gateway-class.yaml
-$ oc describe gatewayclass external-gateway-class
-~~~~
+Label the target namespace to match the namespaceSelector field of the EgressIP resource:
 
-The GatewayClass identifies which controller manages Gateways that reference it. OpenShift requires the controller name shown in the manifest for its Ingress Operator to manage these Gateway API resources.
+```
+$ oc label namespace project-name egress=external-db
+```
 
-The recorded output showed the class as accepted:
+All pods in the project-name namespace now use the 10.0.1.100 egress IP address as their source IP address when
+sending traffic to external destinations.
 
-~~~~text
-Name:         external-gateway-class
-API Version:  gateway.networking.k8s.io/v1
-Kind:         GatewayClass
-Spec:
-  Controller Name:  openshift.io/gateway-controller/v1
-Status:
-  Conditions:
-    Message:  Handled by Istio controller
-    Reason:   Accepted
-    Status:   True
-    Type:     Accepted
-~~~~
+## Verifying the EgressIP Resource Assignment
 
-Check the live status before creating the Gateway:
+```
+$ oc get egressip egress-external-db
 
-~~~~console
-$ oc get gatewayclass external-gateway-class -o yaml
-~~~~
+NAME EGRESSIPS ASSIGNED NODE ASSIGNED EGRESSIPS
+egress-external-db 10.0.1.100 worker01 10.0.1.100
+```
 
-**Expected outcome:** The GatewayClass reports an `Accepted=True` condition. OpenShift documentation describes the required controller value and GatewayClass verification in its [Gateway API guide](https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/ingress_and_load_balancing/configuring-gateway-api).
 
-## 4. Create the Gateway
+## Pratical
 
-Create `gateway.yaml`:
+https://github.com/babuni-j2c/RH-OpenShift/blob/main/OpenShift/OCP-Egress-configuration.md
 
-~~~~yaml
-apiVersion: gateway.networking.k8s.io/v1
-kind: Gateway
+-> Install and configure a httpd application on bastion or other node (curl 10.10.10.105:8080)
+
+
+```
+$ oc get nodes -l node-role.kubernetes.io/worker
+
+$ oc label node worker01 k8s.ovn.org/egress-assignable=""
+$ oc label node worker02 k8s.ovn.org/egress-assignable=""
+$ oc label node worker03 k8s.ovn.org/egress-assignable=""
+```
+
+```
+$ oc new-project egress-test
+
+$ oc lable project egress-connection egress-connection=allow
+```
+
+```
+$ vi egress-test.yaml
+
+apiVersion: k8s.ovn.org/v1
+kind: EgressIP
 metadata:
-  name: project-marvel
-  namespace: openshift-ingress
+  name: egressips-prod
 spec:
-  gatewayClassName: external-gateway-class
-  infrastructure:
-    annotations:
-      metallb.io/address-pool: ipaddresspool-gateway
-  listeners:
-    - name: http
-      hostname: "*.lab-ocp5.pocketinfra.com"
-      port: 80
-      protocol: HTTP
-      allowedRoutes:
-        namespaces:
-          from: Selector
-          selector:
-            matchLabels:
-              gateway-access: "true"
-~~~~
+  egressIPs:
+  - 10.10.10.125
+  namespaceSelector:
+    matchLabels:
+      egress-connection: allow
+```
 
-The Gateway references the GatewayClass, requests the MetalLB address pool through the infrastructure annotation, and defines an HTTP listener. The namespace selector restricts route attachment to namespaces labelled `gateway-access=true`.
+```
+[root@service egress-test]# oc get egressips
+NAME          EGRESSIPS    ASSIGNED NODE   ASSIGNED EGRESSIPS
+egress-test   10.10.10.125   sno-worker-0    10.10.10.12
 
-Apply the manifest and check the assigned address and programming status:
+[root@service egress-test]# oc get egressips
+NAME          EGRESSIPS    ASSIGNED NODE   ASSIGNED EGRESSIPS
+egress-test   10.10.10.12   sno-worker-1    10.10.10.12
+```
 
-~~~~console
-$ oc apply -f gateway.yaml
-$ oc get gateway -A
-$ oc describe gateway project-marvel -n openshift-ingress
-~~~~
+```
+$ oc rsh po
+$ curl 10.10.10.105:8080
 
-The recorded output showed the Gateway programmed with address `172.16.200.10`:
+$ oc exec -it db-client -- curl -s http://10.10.10.105:8080
 
-~~~~text
-NAMESPACE           NAME             CLASS                    ADDRESS         PROGRAMMED   AGE
-openshift-ingress   project-marvel   external-gateway-class   172.16.200.10   True         3m59s
-~~~~
+Source IP: 10.10.10.125 [Egress IP]
+```
 
-Inspect the live Gateway manifest:
+```
+ $ cat /var/log/httpd/access_log [from bastion host]
 
-~~~~console
-$ oc get gateway project-marvel -o yaml -n openshift-ingress
-~~~~
-
-
-## 5. Create the application and label its namespace
-
-Create the application namespace, add the label required by the Gateway listener, and deploy the test application:
-
-~~~~console
-$ oc new-project project-marvel
-$ oc label namespace project-marvel gateway-access=true
-$ oc new-app --name test-httpd httpd
-$ oc get svc
-~~~~
-
-- `oc new-project` creates and selects the application namespace.
-- `oc label` allows the namespace to match the Gateway's route selector.
-- `oc new-app` creates the test application resources.
-- `oc get svc` shows the Service name and its exposed ports.
-
-The recorded Service output was:
-
-~~~~text
-NAME         TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)             AGE
-test-httpd   ClusterIP   172.30.83.57   <none>        8080/TCP,8443/TCP   23s
-~~~~
-
-The application Service is a ClusterIP Service. The Gateway is the external entry point; the HTTPRoute forwards requests to this in-cluster Service.
-
-## 6. Create the HTTPRoute
-
-Create `httproute.yaml` in the `project-marvel` namespace:
-
-~~~~yaml
-apiVersion: gateway.networking.k8s.io/v1
-kind: HTTPRoute
-metadata:
-  name: myapp-route
-  namespace: project-marvel
-spec:
-  parentRefs:
-    - name: project-marvel
-      namespace: openshift-ingress
-  hostnames:
-    - test-app.lab-ocp5.pocketinfra.com
-  rules:
-    - matches:
-        - path:
-            type: PathPrefix
-            value: /
-      backendRefs:
-        - name: test-httpd
-          port: 8080
-~~~~
-
-The parent reference attaches the route to the Gateway in `openshift-ingress`. The listener's namespace selector permits this cross-namespace attachment because `project-marvel` has the required label. The hostname and path match incoming requests, and the backend reference points to the Service and port shown in the captured Service output.
-
-Apply the route and check its status:
-
-~~~~console
-$ oc apply -f httproute.yaml
-$ oc get httproute myapp-route -n project-marvel
-$ oc describe httproute myapp-route -n project-marvel
-~~~~
-
-The recorded list output showed the route and hostname:
-
-~~~~text
-NAME          HOSTNAMES                               AGE
-myapp-route   ["test-app.lab-ocp5.pocketinfra.com"]   5s
-~~~~
-
-**Verification:** Confirm the route is attached and accepted, and that references are resolved. Also verify the backend Service name and port still match the live Service.
-
-## 7. Test external connectivity
-
-Send a request to the custom hostname:
-
-~~~~console
-root@terminal:~# curl http://test-app.lab-ocp5.pocketinfra.com
-Its working ...!!!!!
-~~~~
-
-**Expected outcome:** The hostname resolves to `172.16.200.10`, the Gateway listener receives the HTTP request on port 80, and the route forwards it to the `test-httpd` Service on port 8080.
-
-## Troubleshooting
-
-| Symptom | Checks |
-|---|---|
-| DNS returns the wrong address or no address | Confirm the wildcard A record and query the exact application hostname with `nslookup`. |
-| Gateway has no address | Check that the selected IPAddressPool exists, contains an available address, and matches the annotation. Inspect the live Gateway spec for the `ipaddresspool-gateway` / `ipaddresspool-gataway` spelling discrepancy. |
-| MetalLB assigns an address but clients cannot reach it | Confirm that the L2Advertisement selects the intended pool and that the address is advertised on the expected network. |
-| Gateway is not programmed | Inspect the Gateway status and GatewayClass status; confirm the Gateway references the intended class and its listener configuration is accepted. |
-| HTTPRoute is not accepted or attached | Confirm the Gateway name and namespace in `parentRefs`, the route namespace label, and that the listener hostname covers the HTTPRoute hostname. |
-| Route is accepted but the application does not respond | Confirm the Service exists in `project-marvel`, has endpoints, and exposes port 8080. Check the application separately from DNS and Gateway reachability. |
-| Request reaches the wrong application | Check the HTTPRoute hostname and path matches and the backend Service name. |
-
-Useful commands for checking application resources:
-
-~~~~console
-$ oc get svc test-httpd -n project-marvel
-$ oc get endpoints test-httpd -n project-marvel
-$ oc get httproute myapp-route -n project-marvel -o yaml
-$ oc get gateway project-marvel -n openshift-ingress -o yaml
-~~~~
-
-## Best practices
-
-- Use a dedicated hostname or wildcard domain that is managed in DNS and points to the Gateway address.
-- Keep the Gateway listener hostname and HTTPRoute hostname within the same hostname domain.
-- Restrict route attachment with a namespace label selector; do not allow every namespace unless that is an intentional design choice.
-- Verify that the MetalLB pool contains an unused address and that the L2Advertisement advertises that pool.
-- Match the Gateway annotation value exactly to the IPAddressPool name.
-- Confirm the backend Service name, port, and endpoints before testing the route.
-- Check GatewayClass, Gateway, and HTTPRoute status before debugging the next layer.
-- Keep the cluster's default application domain available for workloads that still use the default ingress path.
-
-## Conclusion
-
-This lab demonstrates how to publish an OpenShift application on a custom hostname through a dedicated Gateway API Gateway. MetalLB supplies and advertises the Gateway address, DNS maps the application hostname to that address, and the Gateway plus HTTPRoute direct traffic to the backend Service. The hands-on run recorded a programmed Gateway and a successful HTTP request. Before reusing the example, verify the live MetalLB annotation spelling and confirm that the DNS record, pool, route selector, and Service port match your cluster.
-
-## Suggested tags
-
-OpenShift, Kubernetes, Gateway API, MetalLB, OpenShift Networking, HTTPRoute, DNS
-
-## SEO description
-
-Expose OpenShift applications through a dedicated Gateway API Gateway and custom domain. Configure MetalLB, wildcard DNS, a namespace-restricted Gateway, and an HTTPRoute, then verify the end-to-end traffic path.
+[root@lb httpd]# cat access_log
+10.91.2.100 - - [22/Jul/2024:10:57:14 +0200] "GET / HTTP/1.1" 200 50 "-" "curl/7.76.1"
+10.91.2.21 - - [22/Jul/2024:10:59:16 +0200] "GET / HTTP/1.1" 200 50 "-" "curl/7.61.1"
+10.91.2.21 - - [22/Jul/2024:11:13:10 +0200] "GET / HTTP/1.1" 200 50 "-" "curl/7.61.1"
+10.91.2.21 - - [22/Jul/2024:11:20:49 +0200] "GET / HTTP/1.1" 200 50 "-" "curl/7.61.1"
+10.91.2.21 - - [22/Jul/2024:11:21:00 +0200] "GET / HTTP/1.1" 200 50 "-" "curl/7.61.1"
+10.91.2.99 - - [22/Jul/2024:11:21:40 +0200] "GET / HTTP/1.1" 200 50 "-" "curl/7.61.1"
+10.91.2.99 - - [22/Jul/2024:11:29:20 +0200] "GET / HTTP/1.1" 200 50 "-" "curl/7.61.1"
+10.91.2.99 - - [22/Jul/2024:11:29:36 +0200] "GET / HTTP/1.1" 200 50 "-" "curl/7.61.1"
+10.91.2.99 - - [22/Jul/2024:11:47:12 +0200] "GET / HTTP/1.1" 200 50 "-" "curl/7.61.1"
+```
