@@ -95,14 +95,6 @@ spec:
       allow: external-db
 ```
 
-**Create & Lable the Egress test project**
-```
-$ oc new-project egress-test
-
-$ oc label project egress-test allow=external-db
-```
-
-
 ```
 $ oc get egressips.k8s.ovn.org 
 NAME                 EGRESSIPS       ASSIGNED NODE      ASSIGNED EGRESSIPS
@@ -110,6 +102,25 @@ egress-external-db   172.16.200.10   ns-test-worker-1   172.16.200.10
 $
 
 ```
+**Create & Lable the Egress test project**
+```
+$ oc new-project egress-test
+
+$ oc label project egress-test allow=external-db
+```
+
+**Deploy the Application**
+
+```
+$ oc new-app --name db-client httpd
+
+$ oc get po 
+NAME                         READY   STATUS    RESTARTS   AGE
+db-client-5685c658b8-hzj75   1/1     Running   0          20m
+```
+
+
+
 
 **Test the Application Connectivity**
 
