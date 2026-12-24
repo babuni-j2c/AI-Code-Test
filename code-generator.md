@@ -74,9 +74,9 @@ egress-external-db   172.16.200.10   ns-test-worker-1   172.16.200.10
 ```
 $ oc get nodes -l node-role.kubernetes.io/worker
 
-$ oc label node worker01 k8s.ovn.org/egress-assignable=""
-$ oc label node worker02 k8s.ovn.org/egress-assignable=""
-$ oc label node worker03 k8s.ovn.org/egress-assignable=""
+$ oc label node ns-test-worker-1 k8s.ovn.org/egress-assignable=""
+$ oc label node ns-test-worker-2 k8s.ovn.org/egress-assignable=""
+$ oc label node ns-test-worker-3 k8s.ovn.org/egress-assignable=""
 ```
 
 **Create & Lable the Egress test project**
