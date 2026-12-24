@@ -106,7 +106,7 @@ $
 ```
 $ oc new-project egress-test
 
-$ oc label project egress-test allow=external-db
+$ oc label project/egress-test allow=external-db
 ```
 
 **Deploy the Application**
@@ -125,10 +125,52 @@ db-client-5685c658b8-hzj75   1/1     Running   0          20m
 **Test the Application Connectivity**
 
 **Before Egress applied**
+```
+$ oc rsh db-client-5685c658b8-hzj75  curl 10.10.10.105:8080
 
+```
+
+**Check the Application logs from the BationHost or where the DB/Application is hosted**<br>
+
+You can see the logs having the IP address is for your OpenShift Node Ip address where is your application is running on your current Node. The IP will get change if the pods recreated on any other node of the cluster.
+```
+[root@service ~]# podman logs -f d9989d28875a
+172.16.200.160 - - [24/Dec/2026:16:42:36 +0000] "GET / HTTP/1.1" 200 85767 "-" "curl/7.61.1"
+172.16.200.160 - - [24/Dec/2026:16:44:29 +0000] "GET / HTTP/1.1" 200 85767 "-" "curl/7.61.1"
+172.16.200.160 - - [24/Dec/2026:17:03:19 +0000] "GET / HTTP/1.1" 200 85767 "-" "curl/7.61.1"
+
+```
+```
+$ oc get po -owide 
+NAME                         READY   STATUS    RESTARTS   AGE   IP             NODE               NOMINATED NODE   READINESS GATES
+db-client-5685c658b8-hzj75   1/1     Running   0          25m   10.128.1.249   ns-test-master-0   <none>           <none>
+
+$ oc get no -owide
+NAME               STATUS   ROLES                         AGE    VERSION    INTERNAL-IP      EXTERNAL-IP   OS-IMAGE                                                KERNEL-VERSION                  CONTAINER-RUNTIME
+ns-test-master-0   Ready    control-plane,master,worker   148d   v1.32.13   172.16.200.160   <none>        Red Hat Enterprise Linux CoreOS 9.6.20260715-0 (Plow)   5.14.0-570.128.1.el9_6.x86_64   cri-o://1.32.13-8.rhaos4.19.git2100f27.el9
+ns-test-worker-1   Ready    worker                        148d   v1.32.13   172.16.200.161   <none>        Red Hat Enterprise Linux CoreOS 9.6.20260715-0 (Plow)   5.14.0-570.128.1.el9_6.x86_64   cri-o://1.32.13-8.rhaos4.19.git2100f27.el9
+$ 
+```
 **After Egress applied**
 ```
+$ oc rsh db-client-5685c658b8-hzj75  curl 10.10.10.105:8080
 ```
+[root@service ~]# podman logs -f d9989d28875a
+10.10.10.110 - - [24/Dec/2026:16:27:20 +0000] "GET / HTTP/1.1" 200 85767 "-" "curl/8.12.1"
+192.168.200.2 - - [24/Dec/2026:16:27:35 +0000] "GET / HTTP/1.1" 200 85767 "-" "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+192.168.200.2 - - [24/Dec/2026:16:27:35 +0000] "GET /favicon.ico HTTP/1.1" 404 196 "http://10.10.10.105:8080/" "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+192.168.200.2 - - [24/Dec/2026:16:28:27 +0000] "-" 408 - "-" "-"
+172.16.200.160 - - [24/Dec/2026:16:42:36 +0000] "GET / HTTP/1.1" 200 85767 "-" "curl/7.61.1"
+172.16.200.160 - - [24/Dec/2026:16:44:29 +0000] "GET / HTTP/1.1" 200 85767 "-" "curl/7.61.1"
+172.16.200.160 - - [24/Dec/2026:17:03:19 +0000] "GET / HTTP/1.1" 200 85767 "-" "curl/7.61.1"
+
+=================================
+
+172.16.200.10 - - [24/Dec/2026:17:13:08 +0000] "GET / HTTP/1.1" 200 85767 "-" "curl/7.61.1"
+172.16.200.10 - - [24/Dec/2026:17:12:09 +0000] "GET / HTTP/1.1" 200 85767 "-" "curl/7.61.1"
+
+```
+
 
 
 
