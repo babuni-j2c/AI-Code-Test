@@ -243,8 +243,6 @@ The final two entries show requests arriving with the configured EgressIP addres
 
 **Expected outcome:** When the EgressIP configuration is active and the test pod belongs to a namespace matching the selector, the external service should see the configured EgressIP as the source address for matching egress traffic.
 
-> **Lab evidence to verify:** The captured log also contains requests from other source addresses and timestamps. I have retained the output, but the source of each request should be confirmed before treating the entire log as a direct before-and-after comparison. The two entries showing `172.16.200.10` are the relevant evidence for the configured EgressIP.
-
 ## 4. EgressFirewall
 
 ### Why use EgressFirewall?
