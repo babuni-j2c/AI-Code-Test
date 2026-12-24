@@ -238,37 +238,35 @@ default EgressFirewall Rules applied
 ```
 
 ```
-$ oc describe egressfirewall -n example-app
-
-Name: default
-Namespace: example-app
-Labels: <none>
-Annotations: <none>
-API Version: k8s.ovn.org/v1
-Kind: EgressFirewall
+$ oc describe  egressfirewalls.k8s.ovn.org 
+Name:         default
+Namespace:    egress-test
+Labels:       <none>
+Annotations:  <none>
+API Version:  k8s.ovn.org/v1
+Kind:         EgressFirewall
 Metadata:
-Creation Timestamp: 2026-05-08T20:16:27Z
-Generation: 1
-Resource Version: 1345202
-UID: 853799e6-829b-4adf-b762-30f5b51081a1
+  Creation Timestamp:  2026-12-24T17:21:47Z
+  Generation:          1
+  Resource Version:    107073622
+  UID:                 a81cc74f-5a85-4bd9-a51f-023fd8757298
 Spec:
-Egress:
-To:
-Dns Name: api.example.com
-Type: Allow
-To:
-Dns Name: google.com
-Type: Allow
-To:
-Cidr Selector: 0.0.0.0/0
-Type: Deny
+  Egress:
+    To:
+      Dns Name:  google.com
+    Type:        Allow
+    To:
+      Dns Name:  pocketinfra.com
+    Type:        Allow
+    To:
+      Dns Name:  redhat.com
+    Type:        Deny
 Status:
-Messages:
-master01: EgressFirewall Rules applied
-master02: EgressFirewall Rules applied
-master03: EgressFirewall Rules applied
-Status: EgressFirewall Rules applied
-Events: <none>
+  Messages:
+    ns-test-worker-1: EgressFirewall Rules applied
+    ns-test-master-0: EgressFirewall Rules applied
+  Status:  EgressFirewall Rules applied
+Events:    <none>
 ```
 **Note:**<br>
 
@@ -279,14 +277,40 @@ endpoints to maintain the necessary cluster communication.
 
 ## Test the connectivity 
 ```
-$ oc new-project egress-firewall-test
+$ oc project egress-test
 $ oc apply -f the egress-firewall.yaml
-
-$ oc new-app nginx
-
-$ oc rsh nginx-po
-  - curl -v telnet://google.com:443 [connected]
-
-$ oc exec -it -n egress-firewall-test nginx -- curl --connect-timeout 5 redhat.com [not connected]
 ```
+
+
+```
+$ oc rsh db-client-5685c658b8-4kfnz 
+sh-4.4$ curl -v telnet://google.com:443
+* Rebuilt URL to: telnet://google.com:443/
+*   Trying 142.250.145.102...
+* TCP_NODELAY set
+* Connected to google.com (142.250.145.102) port 443 (#0)
+
+^C
+```
+```
+sh-4.4$ curl -v telnet://pocketinfra.com:443
+* Rebuilt URL to: telnet://pocketinfra.com:443/
+*   Trying 104.21.20.71...
+* TCP_NODELAY set
+* Connected to pocketinfra.com (104.21.20.71) port 443 (#0)
+
+^C
+```
+```
+sh-4.4$ curl -v telnet://redhat.com:443
+* Rebuilt URL to: telnet://redhat.com:443/
+*   Trying 52.200.142.250...
+* TCP_NODELAY set
+
+
+
+^C
+sh-4.4$ 
+```
+
 
