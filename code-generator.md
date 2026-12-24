@@ -1,3 +1,7 @@
+## OpenShift Egress Networking
+**-> Egress IP**
+**-> Egress Route**
+
 ## Controlling Source IP Addresses for External Access with an EgressIP Resource
 
 In enterprise environments, external services such as legacy databases or third-party APIs
