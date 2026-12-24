@@ -267,10 +267,6 @@ Keep these points in mind when configuring EgressFirewall:
 - The EgressFirewall resource must be named `default`.
 - Its rules apply to pods in the namespace where the resource is created.
 - The original article states a maximum of 8,000 rules in a single EgressFirewall resource. Verify this limit against the OpenShift release you are running.
-- EgressFirewall rules do not govern traffic that passes through OpenShift routers.
-- The original lab notes state that users who can create Route resources may be able to bypass egress restrictions by routing traffic through a router. Verify this behaviour and the applicable security controls for your OpenShift version before relying on EgressFirewall as the only control.
-
-> **Technical verification required:** EgressFirewall behaviour and limits can be release-dependent. Check the documentation for the exact OpenShift version deployed in your environment, especially for router-related traffic and the rule limit.
 
 ### 4.2 Create the EgressFirewall resource
 
