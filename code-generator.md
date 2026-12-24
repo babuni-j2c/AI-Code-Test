@@ -223,6 +223,9 @@ spec:
   - type: Allow
     to:
       dnsName: pocketinfra.com
+  - type: Allow
+    to:
+      cidrSelector: 10.10.10.105/32    
   - type: Deny
     to:
       cidrSelector: 0.0.0.0/0
@@ -259,6 +262,9 @@ Spec:
       Dns Name:  pocketinfra.com
     Type:        Allow
     To:
+      cidrSelector: 10.10.10.105/32
+    Type:        Allow
+    To:
       cidrSelector: 0.0.0.0/0
     Type:        Deny
 Status:
@@ -278,7 +284,6 @@ endpoints to maintain the necessary cluster communication.
 ## Test the connectivity 
 ```
 $ oc project egress-test
-$ oc apply -f the egress-firewall.yaml
 ```
 
 
