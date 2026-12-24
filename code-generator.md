@@ -91,7 +91,7 @@ metadata:
   name: egress-external-db
 spec:
   egressIPs:
-  - 172.168.200.10
+  - 172.16.200.10
   namespaceSelector:
     matchLabels:
       allow: external-db
