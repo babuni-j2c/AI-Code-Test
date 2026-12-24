@@ -63,7 +63,7 @@ flowchart LR
 ```
 
 
-## 1. EgressIP
+## 3. EgressIP
 
 ### Why use EgressIP?
 
@@ -81,11 +81,11 @@ Before configuring EgressIP, check the following:
 - The address is valid for the relevant node network, and the upstream network is configured according to the requirements of your cluster networking implementation.
 
 
-## 1.1 EgressIP: Practical lab exercise
+## 3.1 EgressIP: Practical lab exercise
 
 In this exercise, I used an HTTP service outside the cluster to observe the source IP address of requests sent by a pod.
 
-### 1.2 Prepare the external test service
+### 3.2 Prepare the external test service
 
 Install and configure an HTTP or database test application on a bastion host or another machine reachable from the cluster.
 
@@ -95,7 +95,7 @@ The endpoint used in my lab was:
 10.10.10.105:8080
 ```
 
-### 1.3 Label the eligible nodes
+### 3.3 Label the eligible nodes
 
 List the worker nodes:
 
@@ -111,7 +111,7 @@ oc label node ns-test-worker-2 k8s.ovn.org/egress-assignable=""
 oc label node ns-test-worker-3 k8s.ovn.org/egress-assignable=""
 ```
 
-### 1.4 Apply the EgressIP configuration
+### 3.4 Apply the EgressIP configuration
 
 Create `egress-test.yaml`:
 
@@ -142,7 +142,7 @@ NAME                 EGRESSIPS       ASSIGNED NODE      ASSIGNED EGRESSIPS
 egress-external-db   172.16.200.10   ns-test-worker-1   172.16.200.10
 ```
 
-### 1.5 Create and label the test project
+### 3.5 Create and label the test project
 
 Create the project and apply the label used by the EgressIP selector:
 
@@ -151,7 +151,7 @@ oc new-project egress-test
 oc label project/egress-test allow=external-db
 ```
 
-### 1.5 Deploy the test application
+### 3.6 Deploy the test application
 
 Deploy an HTTP workload:
 
@@ -167,7 +167,7 @@ NAME                        READY   STATUS    RESTARTS   AGE
 db-client-5685c658b8-hzj75  1/1     Running   0          20m
 ```
 
-### 1.7 Test connectivity before applying EgressIP
+### 3.7 Test connectivity before applying EgressIP
 
 From the application pod, connect to the external test service:
 
@@ -206,7 +206,7 @@ ns-test-worker-1   Ready    worker                        148d   v1.32.13   172.
 
 The pod was running on `ns-test-master-0`, whose internal IP was `172.16.200.160`. The external service recorded that address in this test.
 
-### 1.8 Test connectivity after applying EgressIP
+### 3.8 Test connectivity after applying EgressIP
 
 Run the request again from the pod:
 
@@ -244,7 +244,7 @@ The final two entries show requests arriving with the configured EgressIP addres
 
 > **Lab evidence to verify:** The captured log also contains requests from other source addresses and timestamps. I have retained the output, but the source of each request should be confirmed before treating the entire log as a direct before-and-after comparison. The two entries showing `172.16.200.10` are the relevant evidence for the configured EgressIP.
 
-## 2. EgressFirewall
+## 4. EgressFirewall
 
 ### Why use EgressFirewall?
 
@@ -259,7 +259,7 @@ For example, a project may need access to approved external services but should 
 - You know which external DNS names and IP ranges the workloads must access.
 - You have identified any cluster services or endpoints that workloads must continue to reach.
 
-### 2.1 Key constraints and behaviour
+### 4.1 Key constraints and behaviour
 
 Keep these points in mind when configuring EgressFirewall:
 
@@ -272,7 +272,7 @@ Keep these points in mind when configuring EgressFirewall:
 
 > **Technical verification required:** EgressFirewall behaviour and limits can be release-dependent. Check the documentation for the exact OpenShift version deployed in your environment, especially for router-related traffic and the rule limit.
 
-### 2.2 Create the EgressFirewall resource
+### 4.2 Create the EgressFirewall resource
 
 The following example allows traffic to `google.com`, `pocketinfra.com`, and the IP address `10.10.10.105`. The final rule denies traffic to all other IPv4 destinations.
 
@@ -312,7 +312,7 @@ Example output:
 egressfirewall.k8s.ovn.org/default created
 ```
 
-### 2.3 Verify the EgressFirewall resource
+### 4.3 Verify the EgressFirewall resource
 
 Check its status:
 
@@ -369,7 +369,7 @@ Status:
 Events:    <none>
 ```
 
-### 2.4 Consider required cluster access
+### 4.4 Consider required cluster access
 
 A catch-all deny rule such as `0.0.0.0/0` blocks traffic to destinations that have not matched an earlier allow rule. Consider all required destinations before applying it.
 
@@ -377,7 +377,7 @@ My original lab note specifically calls out OpenShift API server endpoints. Conf
 
 Do not copy API addresses from another cluster. Use the endpoints and network ranges that apply to your own environment.
 
-## 4. EgressFirewall: Practical connectivity test
+## 4.5 EgressFirewall: Practical connectivity test
 
 Switch to the test project:
 
@@ -397,7 +397,7 @@ Open a shell in the test pod, using the pod name returned by the previous comman
 oc rsh <pod-name>
 ```
 
-### 4.1 Test an allowed destination
+### 4.6 Test an allowed destination
 
 From inside the pod, test the allowed DNS name:
 
@@ -431,7 +431,7 @@ sh-4.4$ curl -v telnet://pocketinfra.com:443
 * Connected to pocketinfra.com (104.21.20.71) port 443 (#0)
 ```
 
-### 4.2 Test a destination that is not allowed
+### 4.7 Test a destination that is not allowed
 
 Try connecting to a destination that is not included in the Allow rules:
 
