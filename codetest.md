@@ -11,6 +11,9 @@ OpenShift provides two resources that help address these requirements:
 
 This article covers both resources and documents the configuration and connectivity tests I performed in my lab. The examples use the addresses, node names, project names, and command output from that environment.
 
+# About PocketInfra
+PocketInfra provides hands-on infrastructure lab environments for practical learning. This OpenShift Egress exercise is available in the PocketInfra lab, where users can work through the setup and test application connectivity.
+
 ## Network architecture and traffic flow
 
 The diagrams below show the logical traffic path for the lab examples. They are conceptual views of the configuration, not a packet-level representation of every OVN-Kubernetes implementation detail.
